@@ -11,7 +11,7 @@ from datetime import date, datetime, time, timedelta
 
 st.set_page_config(
     page_title="PT EQUALINDO MAKMUR ALAM SEJAHTERA",
-    page_icon="⚙️",
+    page_icon="logo.png",
     layout="wide",
     initial_sidebar_state="expanded"
 )
