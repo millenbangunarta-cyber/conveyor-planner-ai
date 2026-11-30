@@ -10,7 +10,7 @@ from datetime import date, datetime, time, timedelta
 # =========================================================
 
 st.set_page_config(
-    page_title="Conveyor Planner AI | Advanced CMMS",
+    page_title="PT EQUALINDO MAKMUR ALAM SEJAHTERA",
     page_icon="⚙️",
     layout="wide",
     initial_sidebar_state="expanded"
@@ -335,7 +335,7 @@ menu = st.sidebar.radio(
 )
 
 st.sidebar.divider()
-st.sidebar.caption("Conveyor Planner AI v3.0")
+st.sidebar.caption("FIXED PLANT MONITORING v3.0")
 st.sidebar.caption("Streamlit + Neon PostgreSQL")
 
 
@@ -345,7 +345,7 @@ st.sidebar.caption("Streamlit + Neon PostgreSQL")
 
 st.markdown("""
 <div class="main-title">
-    <h1>CONVEYOR PLANNER AI</h1>
+    <h1>FIXED PLANT MONITORING</h1>
     <p>Advanced CMMS | Crushing Plant & Conveyor Plant Maintenance</p>
 </div>
 """, unsafe_allow_html=True)
@@ -1559,6 +1559,6 @@ elif menu == "Reports & Export":
 st.divider()
 
 st.caption(
-    "Conveyor Planner AI v3.0 | Advanced CMMS | "
+    "FIXED PLANT MONITORING v3.0 | Advanced CMMS | "
     "Streamlit + Neon PostgreSQL"
 )
