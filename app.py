@@ -314,8 +314,20 @@ def asset_name(asset_code):
 # SIDEBAR NAVIGATION
 # =========================================================
 
-st.sidebar.markdown("# ⚙️ FIXED PLANT MONITORING")
-st.sidebar.caption("Advanced Maintenance Management System")
+st.sidebar.image("logo.png", use_container_width=True)
+
+st.sidebar.markdown(
+    "<h2 style='text-align:center;color:white;'>FIXED PLANT MONITORING</h2>",
+    unsafe_allow_html=True
+)
+
+st.sidebar.markdown(
+    "<p style='text-align:center;color:#dce6f1;'>"
+    "COMPUTERIZED MAINTENANCE MANAGEMENT SYSTEM"
+    "</p>",
+    unsafe_allow_html=True
+)
+
 st.sidebar.divider()
 
 menu = st.sidebar.radio(
