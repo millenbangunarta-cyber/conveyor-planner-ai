@@ -353,63 +353,69 @@ st.sidebar.caption("PT. Equalindo Makmur Alam Sejahtera")
 
 # =========================================================
 # ================= HEADER =================
-
-st.markdown("""
-<style>
-.header-container {
-    display: flex;
-    align-items: center;
-    gap: 28px;
-    padding: 10px 5px 20px 5px;
-}
-
-.header-logo {
-    width: 150px;
-    height: 130px;
-    object-fit: contain;
-    flex-shrink: 0;
-}
-
-.header-title {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-}
-
-.header-title h1 {
-    font-size: 36px;
-    font-weight: 800;
-    color: #173f68;
-    margin: 0;
-    line-height: 1.2;
-}
-
-.header-title p {
-    font-size: 15px;
-    color: #667085;
-    margin: 6px 0 0 0;
-}
-</style>
-""", unsafe_allow_html=True)
-
 import base64
 
-with open("logo.png", "rb") as image_file:
-    logo_base64 = base64.b64encode(image_file.read()).decode()
+with open("logo.png", "rb") as f:
+    logo_base64 = base64.b64encode(f.read()).decode()
+
+with open("header_bg.jpg", "rb") as f:
+    bg_base64 = base64.b64encode(f.read()).decode()
 
 st.markdown(f"""
-<div class="header-container">
-    <img class="header-logo"
-         src="data:image/png;base64,{logo_base64}">
-    <div class="header-title">
-        <h1>FIXED PLANT MONITORING</h1>
-        <p>CMMS | Crushing Plant & Conveyor Plant</p>
+<style>
+.header-banner {{
+    background:
+        linear-gradient(90deg,
+        rgba(8, 25, 45, 0.92),
+        rgba(15, 45, 75, 0.65)),
+        url("data:image/jpeg;base64,{bg_base64}");
+
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+
+    min-height: 210px;
+    border-radius: 16px;
+    padding: 25px 35px;
+
+    display: flex;
+    align-items: center;
+    gap: 30px;
+
+    box-shadow: 0 5px 18px rgba(0,0,0,0.18);
+}}
+
+.header-banner img {{
+    width: 155px;
+    height: 155px;
+    object-fit: contain;
+}}
+
+.header-text h1 {{
+    color: white;
+    font-size: 36px;
+    font-weight: 800;
+    margin: 0;
+}}
+
+.header-text p {{
+    color: #dce8f5;
+    font-size: 15px;
+    margin-top: 8px;
+}}
+</style>
+
+<div class="header-banner">
+    <img src="data:image/png;base64,{logo_base64}">
+    <div class="header-text">
+        <h1>CONVEYOR PLANNER AI</h1>
+        <p>ADVANCED MAINTENANCE MANAGEMENT SYSTEM</p>
+        <p>CRUSHING PLANT | CONVEYOR PLANT</p>
     </div>
 </div>
 """, unsafe_allow_html=True)
 
-st.divider()
-
+st.write("")
 
 # =========================================================
 # 1. EXECUTIVE DASHBOARD
