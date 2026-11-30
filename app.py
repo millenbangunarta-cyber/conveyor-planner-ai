@@ -161,7 +161,7 @@ footer {
 # =====================================================
 # REUSABLE FUNCTIONS
 # =====================================================
-def hero(title, subtitle, label="CONVEYOR PLANNER AI"):
+def hero(title, subtitle, label="conveyor planner"):
     st.markdown(f"""
     <div class="hero">
         <div class="eyebrow">{label}</div>
@@ -1201,7 +1201,7 @@ color:#9aa8ba;
 font-size:11px;
 padding:30px 0 5px 0;
 ">
-CONVEYOR PLANNER AI |
+conveyor planner |
 MAINTENANCE PLANNING & RELIABILITY MONITORING
 </div>
 """, unsafe_allow_html=True)
