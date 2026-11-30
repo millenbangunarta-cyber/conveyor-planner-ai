@@ -408,9 +408,9 @@ st.markdown(f"""
 <div class="header-banner">
     <img src="data:image/png;base64,{logo_base64}">
     <div class="header-text">
-        <h1>CONVEYOR PLANNER AI</h1>
+        <h1>FIXED PLANT MONITORING</h1>
         <p>ADVANCED MAINTENANCE MANAGEMENT SYSTEM</p>
-        <p>CRUSHING PLANT | CONVEYOR PLANT</p>
+        <p>CRUSHING PLANT | BARGE LOADING CONVEYOR PLANT</p>
     </div>
 </div>
 """, unsafe_allow_html=True)
