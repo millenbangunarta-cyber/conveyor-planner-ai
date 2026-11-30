@@ -363,10 +363,10 @@ with col_logo:
 with col_title:
     st.markdown("""
     <h1 style="color:#173f68;margin-bottom:0;">
-        CONVEYOR PLANNER AI
+        FIXED PLANT MONITORING 
     </h1>
     <p style="color:#667085;">
-        Advanced CMMS | Crushing Plant & Conveyor Plant
+        Advanced CMMS | Crushing Plant & Barge Loading Conveyor Plant
     </p>
     """, unsafe_allow_html=True)
 
