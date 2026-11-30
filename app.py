@@ -352,9 +352,6 @@ st.sidebar.caption("PT. Equalindo Makmur Alam Sejahtera")
 
 
 # =========================================================
-# HEADER
-# =========================================================
-
 # ================= HEADER =================
 
 st.markdown("""
@@ -405,8 +402,8 @@ st.markdown(f"""
     <img class="header-logo"
          src="data:image/png;base64,{logo_base64}">
     <div class="header-title">
-        <h1>CONVEYOR PLANNER AI</h1>
-        <p>Advanced CMMS | Crushing Plant & Conveyor Plant</p>
+        <h1>FIXED PLANT MONITORING</h1>
+        <p>CMMS | Crushing Plant & Conveyor Plant</p>
     </div>
 </div>
 """, unsafe_allow_html=True)
