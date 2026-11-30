@@ -1,5 +1,5 @@
-streamlit
-pandas
-plotly
-psycopg[binary]
-sqlalchemy
+streamlit>=1.35.0
+pandas>=2.0.0
+plotly>=5.18.0
+sqlalchemy>=2.0.0
+psycopg[binary]>=3.1.0
