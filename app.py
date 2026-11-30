@@ -348,7 +348,7 @@ menu = st.sidebar.radio(
 
 st.sidebar.divider()
 st.sidebar.caption("FIXED PLANT MONITORING v3.0")
-st.sidebar.caption("Streamlit + Neon PostgreSQL")
+st.sidebar.caption("PT. Equalindo Makmur Alam Sejahtera")
 
 
 # =========================================================
@@ -1572,5 +1572,5 @@ st.divider()
 
 st.caption(
     "FIXED PLANT MONITORING v3.0 | Advanced CMMS | "
-    "Streamlit + Neon PostgreSQL"
+    "PT. Equalindo Makmur Alam Sejahtera"
 )
