@@ -355,12 +355,22 @@ st.sidebar.caption("PT. Equalindo Makmur Alam Sejahtera")
 # HEADER
 # =========================================================
 
-st.markdown("""
-<div class="main-title">
-    <h1>FIXED PLANT MONITORING</h1>
-    <p>Advanced CMMS | Crushing Plant & Conveyor Plant Maintenance</p>
-</div>
-""", unsafe_allow_html=True)
+col_logo, col_title = st.columns([1, 5])
+
+with col_logo:
+    st.image("logo.png", width=110)
+
+with col_title:
+    st.markdown("""
+    <h1 style="color:#173f68;margin-bottom:0;">
+        CONVEYOR PLANNER AI
+    </h1>
+    <p style="color:#667085;">
+        Advanced CMMS | Crushing Plant & Conveyor Plant
+    </p>
+    """, unsafe_allow_html=True)
+
+st.divider()
 
 
 # =========================================================
