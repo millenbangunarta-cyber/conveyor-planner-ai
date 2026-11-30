@@ -366,7 +366,7 @@ st.markdown(f"""
 .header-banner {{
     background:
         linear-gradient(90deg,
-        rgba(8, 25, 45, 0.92),
+        rgba(8, 25, 45, 0.65),
         rgba(15, 45, 75, 0.65)),
         url("data:image/jpeg;base64,{bg_base64}");
 
