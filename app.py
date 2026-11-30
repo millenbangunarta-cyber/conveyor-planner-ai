@@ -9,7 +9,7 @@ from datetime import datetime, date, time, timedelta
 # PAGE CONFIG
 # =====================================================
 st.set_page_config(
-    page_title="Conveyor Planner AI",
+    page_title="PT Equalindo Makmur Alam Sejahtera",
     page_icon="⚙️",
     layout="wide",
     initial_sidebar_state="expanded"
