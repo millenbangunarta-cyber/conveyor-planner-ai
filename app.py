@@ -355,20 +355,61 @@ st.sidebar.caption("PT. Equalindo Makmur Alam Sejahtera")
 # HEADER
 # =========================================================
 
-col_logo, col_title = st.columns([1, 5])
+# ================= HEADER =================
 
-with col_logo:
-    st.image("logo.png", width=110)
+st.markdown("""
+<style>
+.header-container {
+    display: flex;
+    align-items: center;
+    gap: 28px;
+    padding: 10px 5px 20px 5px;
+}
 
-with col_title:
-    st.markdown("""
-    <h1 style="color:#173f68;margin-bottom:0;">
-        FIXED PLANT MONITORING 
-    </h1>
-    <p style="color:#667085;">
-        Advanced CMMS | Crushing Plant & Barge Loading Conveyor Plant
-    </p>
-    """, unsafe_allow_html=True)
+.header-logo {
+    width: 150px;
+    height: 130px;
+    object-fit: contain;
+    flex-shrink: 0;
+}
+
+.header-title {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.header-title h1 {
+    font-size: 36px;
+    font-weight: 800;
+    color: #173f68;
+    margin: 0;
+    line-height: 1.2;
+}
+
+.header-title p {
+    font-size: 15px;
+    color: #667085;
+    margin: 6px 0 0 0;
+}
+</style>
+""", unsafe_allow_html=True)
+
+import base64
+
+with open("logo.png", "rb") as image_file:
+    logo_base64 = base64.b64encode(image_file.read()).decode()
+
+st.markdown(f"""
+<div class="header-container">
+    <img class="header-logo"
+         src="data:image/png;base64,{logo_base64}">
+    <div class="header-title">
+        <h1>CONVEYOR PLANNER AI</h1>
+        <p>Advanced CMMS | Crushing Plant & Conveyor Plant</p>
+    </div>
+</div>
+""", unsafe_allow_html=True)
 
 st.divider()
 
