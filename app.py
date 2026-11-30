@@ -314,7 +314,7 @@ def asset_name(asset_code):
 # SIDEBAR NAVIGATION
 # =========================================================
 
-st.sidebar.markdown("# ⚙️ CONVEYOR AI")
+st.sidebar.markdown("# ⚙️ FIXED PLANT MONITORING")
 st.sidebar.caption("Advanced Maintenance Management System")
 st.sidebar.divider()
 
