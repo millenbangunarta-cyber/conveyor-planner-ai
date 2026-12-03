@@ -17,60 +17,116 @@ st.set_page_config(
 )
 
 # =========================================================
-# CUSTOM STYLE
+# CUSTOM STYLE — INDUSTRIAL CONTROL ROOM
 # =========================================================
 
 st.markdown("""
 <style>
-.stApp {
-    background: #f3f6fb;
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap');
+:root {
+    --ink: #101c2c;
+    --navy: #0b1726;
+    --navy-2: #13283d;
+    --teal: #16c7b2;
+    --lime: #c6f36b;
+    --muted: #718096;
+    --paper: #f3f6f8;
+    --line: #e3eaf0;
 }
+html, body, [class*="css"] { font-family: 'DM Sans', sans-serif; }
+.stApp { background: var(--paper); color: var(--ink); }
+.block-container { max-width: 1580px; padding-top: 1.35rem; padding-bottom: 2.5rem; }
+[data-testid="stHeader"] { background: transparent; }
+[data-testid="stToolbar"] { right: 1.5rem; }
+/* Sidebar */
 [data-testid="stSidebar"] {
-    background: linear-gradient(180deg, #10243e 0%, #173f68 100%);
+    background: radial-gradient(circle at 15% 0%, #1d4054 0, transparent 34%),
+                linear-gradient(165deg, #0b1726 0%, #10283b 58%, #0b1b2b 100%);
+    border-right: 1px solid rgba(255,255,255,.08);
 }
-[data-testid="stSidebar"] * {
-    color: white !important;
+[data-testid="stSidebar"] > div:first-child { padding: 1.15rem .9rem 1rem; }
+[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p,
+[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] span,
+[data-testid="stSidebar"] label { color: #d9e5ed !important; }
+[data-testid="stSidebar"] [data-testid="stRadio"] > label {
+    color: #7f9aab !important; font-size: .68rem; font-weight: 800;
+    letter-spacing: .16em; text-transform: uppercase; margin: .8rem 0 .55rem;
 }
-.main-title {
-    background: linear-gradient(100deg, #10243e, #1976d2);
-    padding: 25px;
-    border-radius: 14px;
-    color: white;
-    margin-bottom: 20px;
+[data-testid="stSidebar"] [role="radiogroup"] { gap: .28rem; }
+[data-testid="stSidebar"] [role="radiogroup"] > label {
+    background: rgba(255,255,255,.025); border: 1px solid transparent;
+    border-radius: 10px; padding: .55rem .7rem; transition: .18s ease;
 }
-.main-title h1 {
-    color: white;
-    margin: 0;
+[data-testid="stSidebar"] [role="radiogroup"] > label:hover {
+    background: rgba(22,199,178,.10); border-color: rgba(22,199,178,.22);
 }
-.main-title p {
-    color: #e2edff;
-    margin: 5px 0 0 0;
+[data-testid="stSidebar"] [role="radiogroup"] > label:has(input:checked) {
+    background: linear-gradient(100deg, rgba(22,199,178,.20), rgba(22,199,178,.07));
+    border: 1px solid rgba(22,199,178,.38);
 }
-.kpi {
-    background: white;
-    padding: 18px;
-    border-radius: 12px;
-    border-left: 5px solid #1976d2;
-    box-shadow: 0 2px 8px rgba(0,0,0,.06);
+[data-testid="stSidebar"] [role="radiogroup"] > label p { font-weight: 600; font-size: .88rem; }
+[data-testid="stSidebar"] hr { border-color: rgba(255,255,255,.12); }
+/* Hero */
+.header-banner {
+    position: relative; overflow: hidden;
+    background: linear-gradient(105deg, rgba(7,19,32,.96), rgba(12,47,63,.86)),
+                url("") center/cover;
+    min-height: 205px; border-radius: 22px; padding: 27px 34px;
+    display: flex; align-items: center; gap: 26px;
+    box-shadow: 0 18px 42px rgba(12,29,47,.16);
+    border: 1px solid rgba(255,255,255,.12);
 }
-.kpi-label {
-    color: #667085;
-    font-size: 13px;
+.header-banner:after {
+    content: ""; position: absolute; width: 330px; height: 330px; right: -70px; top: -170px;
+    border: 1px solid rgba(22,199,178,.28); border-radius: 50%;
+    box-shadow: 0 0 0 28px rgba(22,199,178,.035), 0 0 0 58px rgba(22,199,178,.025);
 }
-.kpi-value {
-    color: #10243e;
-    font-size: 27px;
-    font-weight: 800;
+.header-banner img { width: 118px; height: 118px; object-fit: contain; position: relative; z-index: 1;
+    filter: drop-shadow(0 8px 18px rgba(0,0,0,.25)); }
+.header-text { position: relative; z-index: 1; }
+.header-text h1 { color: #fff; font-family: 'Space Grotesk', sans-serif; font-size: clamp(1.7rem,3vw,2.45rem);
+    font-weight: 700; letter-spacing: -.045em; line-height: 1.08; margin: 0; }
+.header-text p { color: #b7cbd6; font-size: .84rem; letter-spacing: .12em; margin: .6rem 0 0; }
+.header-kicker { color: var(--lime); font-size: .68rem; font-weight: 800; letter-spacing: .2em; margin-bottom: .55rem; }
+/* General surfaces */
+h1, h2, h3 { font-family: 'Space Grotesk', sans-serif; letter-spacing: -.025em; color: #14283b; }
+h2 { font-size: 1.55rem !important; margin-top: .65rem !important; }
+h3 { font-size: 1.12rem !important; }
+[data-testid="stMetric"] { background: #fff; padding: 17px 19px; border: 1px solid var(--line);
+    border-radius: 15px; box-shadow: 0 5px 18px rgba(20,40,59,.045); }
+[data-testid="stMetricLabel"] { color: #738397 !important; font-size: .78rem !important; font-weight: 700 !important; }
+[data-testid="stMetricValue"] { color: #10283b !important; font-family: 'Space Grotesk',sans-serif; }
+.kpi { background: #fff; padding: 18px 20px; border-radius: 15px; border: 1px solid var(--line);
+    border-left: 4px solid var(--teal); box-shadow: 0 6px 20px rgba(20,40,59,.05); }
+.kpi-label { color: #718096; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.kpi-value { color: #10283b; font-family: 'Space Grotesk',sans-serif; font-size: 28px; font-weight: 700; margin-top: 5px; }
+[data-testid="stVerticalBlockBorderWrapper"] { border-radius: 15px; }
+[data-testid="stExpander"] { background: #fff; border: 1px solid var(--line); border-radius: 13px; }
+[data-testid="stTabs"] [data-baseweb="tab-list"] { gap: .4rem; border-bottom: 1px solid var(--line); }
+[data-testid="stTabs"] button[role="tab"] { border-radius: 9px 9px 0 0; font-weight: 700; color: #687b8d; }
+[data-testid="stTabs"] button[role="tab"][aria-selected="true"] { color: #087f78; border-bottom: 3px solid var(--teal); }
+[data-testid="stDataFrame"], [data-testid="stTable"] { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.stTextInput input, .stTextArea textarea, .stNumberInput input, .stDateInput input, .stTimeInput input {
+    border-radius: 10px !important; background: #fff !important; border-color: #dce5ec !important;
 }
-.section-title {
-    color: #173f68;
-    font-size: 21px;
-    font-weight: 750;
-    margin-top: 12px;
+[data-baseweb="select"] > div { border-radius: 10px !important; border-color: #dce5ec !important; }
+.stButton > button, .stFormSubmitButton > button, .stDownloadButton > button {
+    border-radius: 10px; border: 1px solid #0b877f; font-weight: 700;
+    background: linear-gradient(110deg, #0e9389, #12b7a5); color: white;
+    box-shadow: 0 5px 13px rgba(14,147,137,.15); transition: .18s ease;
 }
-div.stButton > button {
-    border-radius: 8px;
-    font-weight: 600;
+.stButton > button:hover, .stFormSubmitButton > button:hover, .stDownloadButton > button:hover {
+    transform: translateY(-1px); border-color: #0b877f; color: white;
+    box-shadow: 0 8px 18px rgba(14,147,137,.23);
+}
+.stAlert { border-radius: 12px; }
+hr { border-color: var(--line); }
+footer { visibility: hidden; }
+@media (max-width: 760px) {
+    .block-container { padding-left: 1rem; padding-right: 1rem; }
+    .header-banner { min-height: 155px; padding: 20px; gap: 15px; border-radius: 16px; }
+    .header-banner img { width: 76px; height: 76px; }
+    .header-text p { font-size: .68rem; }
 }
 </style>
 """, unsafe_allow_html=True)
@@ -408,24 +464,31 @@ def asset_name(asset_code):
 # SIDEBAR NAVIGATION
 # =========================================================
 
+st.sidebar.markdown("""
+<div style="padding:8px 7px 13px; text-align:center;">
+  <div style="display:inline-block;padding:7px 12px;border:1px solid rgba(22,199,178,.35);border-radius:30px;
+              color:#9debe1;font-size:10px;font-weight:800;letter-spacing:2px;margin-bottom:12px;">
+    EMAS · OPERATIONS
+  </div>
+</div>
+""", unsafe_allow_html=True)
 st.sidebar.image("logo.png", use_container_width=True)
-
 st.sidebar.markdown(
-    "<h2 style='text-align:center;color:white;'>FIXED PLANT MONITORING</h2>",
+    "<div style='text-align:center;margin:10px 0 2px;font-family:Space Grotesk,sans-serif;"
+    "font-size:17px;font-weight:700;letter-spacing:-.4px;color:#ffffff;'>FIXED PLANT</div>"
+    "<div style='text-align:center;color:#8fa9b8;font-size:10px;letter-spacing:2px;font-weight:700;'>MONITORING SYSTEM</div>",
     unsafe_allow_html=True
 )
-
 st.sidebar.markdown(
-    "<p style='text-align:center;color:#dce6f1;'>"
-    "COMPUTERIZED MAINTENANCE MANAGEMENT SYSTEM"
-    "</p>",
-    unsafe_allow_html=True
+    "<div style='margin:18px 4px 12px;padding:10px 11px;border-radius:10px;"
+    "background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.08);'>"
+    "<div style='font-size:9px;color:#83a2b1;letter-spacing:1.5px;font-weight:800;'>SYSTEM STATUS</div>"
+    "<div style='margin-top:5px;color:#c6f36b;font-size:12px;font-weight:700;'>● ONLINE / CMMS ACTIVE</div>"
+    "</div>", unsafe_allow_html=True
 )
-
-st.sidebar.divider()
 
 menu = st.sidebar.radio(
-    "MAIN MENU",
+    "WORKSPACE",
     [
         "Executive Dashboard",
         "Plant Configuration",
@@ -441,13 +504,16 @@ menu = st.sidebar.radio(
     ]
 )
 
-st.sidebar.divider()
-st.sidebar.caption("FIXED PLANT MONITORING v3.0")
-st.sidebar.caption("PT. Equalindo Makmur Alam Sejahtera")
+st.sidebar.markdown(
+    "<div style='margin:22px 5px 0;padding-top:13px;border-top:1px solid rgba(255,255,255,.12);'>"
+    "<div style='color:#86a0af;font-size:10px;font-weight:700;letter-spacing:1px;'>FIXED PLANT MONITORING</div>"
+    "<div style='color:#607d8e;font-size:10px;margin-top:4px;'>v4.0 · PT. Equalindo Makmur Alam Sejahtera</div>"
+    "</div>", unsafe_allow_html=True
+)
 
 
 # =========================================================
-# ================= HEADER =================
+# ================= HERO HEADER =================
 import base64
 
 with open("logo.png", "rb") as f:
@@ -459,53 +525,17 @@ with open("header_bg.jpg", "rb") as f:
 st.markdown(f"""
 <style>
 .header-banner {{
-    background:
-        linear-gradient(90deg,
-        rgba(8, 25, 45, 0.65),
-        rgba(15, 45, 75, 0.65)),
-        url("data:image/jpeg;base64,{bg_base64}");
-
-    background-size: cover;
-    background-position: center;
-    background-repeat: no-repeat;
-
-    min-height: 210px;
-    border-radius: 16px;
-    padding: 25px 35px;
-
-    display: flex;
-    align-items: center;
-    gap: 30px;
-
-    box-shadow: 0 5px 18px rgba(0,0,0,0.18);
-}}
-
-.header-banner img {{
-    width: 155px;
-    height: 155px;
-    object-fit: contain;
-}}
-
-.header-text h1 {{
-    color: white;
-    font-size: 36px;
-    font-weight: 800;
-    margin: 0;
-}}
-
-.header-text p {{
-    color: #dce8f5;
-    font-size: 15px;
-    margin-top: 8px;
+    background-image: linear-gradient(100deg, rgba(7,19,32,.94), rgba(9,45,58,.78)),
+                      url("data:image/jpeg;base64,{bg_base64}");
+    background-size: cover; background-position: center;
 }}
 </style>
-
 <div class="header-banner">
-    <img src="data:image/png;base64,{logo_base64}">
+    <img src="data:image/png;base64,{logo_base64}" alt="EMAS logo">
     <div class="header-text">
-        <h1>FIXED PLANT MONITORING</h1>
-        <p>ADVANCED MAINTENANCE MANAGEMENT SYSTEM</p>
-        <p>CRUSHING PLANT | BARGE LOADING CONVEYOR PLANT</p>
+        <div class="header-kicker">MAINTENANCE INTELLIGENCE PLATFORM · v4.0</div>
+        <h1>FIXED PLANT<br>MONITORING</h1>
+        <p>CRUSHING PLANT &nbsp; / &nbsp; BARGE LOADING CONVEYOR</p>
     </div>
 </div>
 """, unsafe_allow_html=True)
@@ -2372,9 +2402,9 @@ elif menu == "Reports & Export":
 # FOOTER
 # =========================================================
 
-st.divider()
-
-st.caption(
-    "FIXED PLANT MONITORING v3.0 | Advanced CMMS | "
-    "PT. Equalindo Makmur Alam Sejahtera"
-)
+st.markdown("""
+<div style="margin-top:35px;padding:14px 2px;border-top:1px solid #dfe7ed;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+  <span style="color:#728496;font-size:11px;font-weight:700;letter-spacing:.06em;">EMAS · FIXED PLANT MONITORING</span>
+  <span style="color:#91a0ad;font-size:11px;">ADVANCED CMMS · VERSION 4.0</span>
+</div>
+""", unsafe_allow_html=True)
