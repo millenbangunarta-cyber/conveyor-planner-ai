@@ -117,6 +117,57 @@ def initialize_database():
     statements = [
 
         """
+        CREATE TABLE IF NOT EXISTS plant_master (
+            id SERIAL PRIMARY KEY,
+            plant_name VARCHAR(100) UNIQUE NOT NULL,
+            active BOOLEAN DEFAULT TRUE
+        )
+        """,
+
+        """
+        CREATE TABLE IF NOT EXISTS unit_master (
+            id SERIAL PRIMARY KEY,
+            plant_id INTEGER REFERENCES plant_master(id),
+            unit_name VARCHAR(150) NOT NULL,
+            active BOOLEAN DEFAULT TRUE,
+            UNIQUE (plant_id, unit_name)
+        )
+        """,
+
+        """
+        CREATE TABLE IF NOT EXISTS section_master (
+            id SERIAL PRIMARY KEY,
+            unit_id INTEGER REFERENCES unit_master(id),
+            section_name VARCHAR(150) NOT NULL,
+            active BOOLEAN DEFAULT TRUE,
+            UNIQUE (unit_id, section_name)
+        )
+        """,
+
+        """
+        CREATE TABLE IF NOT EXISTS equipment_master (
+            id SERIAL PRIMARY KEY,
+            unit_id INTEGER REFERENCES unit_master(id),
+            section_id INTEGER REFERENCES section_master(id),
+            equipment_code VARCHAR(100) UNIQUE NOT NULL,
+            equipment_name VARCHAR(200) NOT NULL,
+            active BOOLEAN DEFAULT TRUE
+        )
+        """,
+
+        """
+        ALTER TABLE equipment_master
+        ADD COLUMN IF NOT EXISTS unit_id INTEGER REFERENCES unit_master(id)
+        """,
+
+        """
+        UPDATE equipment_master e
+        SET unit_id = s.unit_id
+        FROM section_master s
+        WHERE e.section_id = s.id AND e.unit_id IS NULL
+        """,
+
+        """
         CREATE TABLE IF NOT EXISTS assets (
             asset_code VARCHAR(100) PRIMARY KEY,
             asset_name VARCHAR(200),
@@ -168,6 +219,16 @@ def initialize_database():
             downtime_hours NUMERIC(12,2),
             technician VARCHAR(150)
         )
+        """,
+
+        """
+        ALTER TABLE maintenance_activities
+        ADD COLUMN IF NOT EXISTS unit_name VARCHAR(150)
+        """,
+
+        """
+        ALTER TABLE maintenance_activities
+        ADD COLUMN IF NOT EXISTS section_name VARCHAR(150)
         """,
 
         """
@@ -245,6 +306,29 @@ def initialize_database():
     with engine.begin() as conn:
         for statement in statements:
             conn.execute(text(statement))
+
+        # Default master data: insert only when not already present.
+        for plant_name in ["BLC", "CPP"]:
+            conn.execute(text("""
+                INSERT INTO plant_master (plant_name)
+                VALUES (:name) ON CONFLICT (plant_name) DO NOTHING
+            """), {"name": plant_name})
+
+        defaults = {
+            "BLC": ["BLC 01", "BLC 02"],
+            "CPP": ["CPP BANGLADESH", "CPP JEPANG KECIL", "CPP JEPANG BESAR"]
+        }
+        for plant_name, units in defaults.items():
+            plant_row = conn.execute(text(
+                "SELECT id FROM plant_master WHERE plant_name=:name"
+            ), {"name": plant_name}).first()
+            if plant_row:
+                for unit_name in units:
+                    conn.execute(text("""
+                        INSERT INTO unit_master (plant_id, unit_name)
+                        VALUES (:plant_id, :unit_name)
+                        ON CONFLICT (plant_id, unit_name) DO NOTHING
+                    """), {"plant_id": plant_row[0], "unit_name": unit_name})
 
 
 try:
@@ -334,6 +418,7 @@ menu = st.sidebar.radio(
     "MAIN MENU",
     [
         "Executive Dashboard",
+        "Plant Configuration",
         "Asset Register",
         "Maintenance Activity Log",
         "Maintenance Planner",
@@ -558,7 +643,93 @@ if menu == "Executive Dashboard":
 
 
 # =========================================================
-# 2. ASSET REGISTER
+# 2. PLANT / UNIT / EQUIPMENT CONFIGURATION
+# =========================================================
+
+elif menu == "Plant Configuration":
+
+    st.markdown("## 🏭 Plant & Equipment Configuration")
+    st.caption("Kelola master Plant, Unit, dan Equipment. Data ini menjadi pilihan dropdown Maintenance Activity Log.")
+
+    tab_plant, tab_unit, tab_equipment, tab_database = st.tabs([
+        "Plant", "Unit", "Equipment", "Database"
+    ])
+
+    with tab_plant:
+        st.markdown("### Tambah Plant")
+        with st.form("master_plant_form"):
+            new_plant = st.text_input("Nama Plant", placeholder="Contoh: CPP atau BLC")
+            save_plant = st.form_submit_button("Simpan Plant", use_container_width=True)
+        if save_plant:
+            if new_plant.strip():
+                try:
+                    run_sql("INSERT INTO plant_master (plant_name) VALUES (:name) ON CONFLICT (plant_name) DO NOTHING", {"name": new_plant.strip().upper()})
+                    st.success("Plant berhasil disimpan / sudah terdaftar.")
+                    st.rerun()
+                except Exception as e:
+                    st.error(f"Gagal menyimpan plant: {e}")
+        plant_df = read_sql("SELECT id, plant_name, active FROM plant_master ORDER BY plant_name")
+        st.dataframe(plant_df, use_container_width=True)
+
+    with tab_unit:
+        plants = read_sql("SELECT id, plant_name FROM plant_master WHERE active=TRUE ORDER BY plant_name")
+        if plants.empty:
+            st.info("Tambahkan plant terlebih dahulu.")
+        else:
+            plant_map = dict(zip(plants["plant_name"], plants["id"]))
+            with st.form("master_unit_form"):
+                chosen_plant = st.selectbox("Plant", list(plant_map.keys()))
+                new_unit = st.text_input("Nama Unit", placeholder="Contoh: BLC 01 atau CPP BANGLADESH")
+                save_unit = st.form_submit_button("Simpan Unit", use_container_width=True)
+            if save_unit:
+                if new_unit.strip():
+                    try:
+                        run_sql("INSERT INTO unit_master (plant_id, unit_name) VALUES (:pid, :name) ON CONFLICT (plant_id, unit_name) DO NOTHING", {"pid": plant_map[chosen_plant], "name": new_unit.strip().upper()})
+                        st.success("Unit berhasil disimpan / sudah terdaftar.")
+                        st.rerun()
+                    except Exception as e:
+                        st.error(f"Gagal menyimpan unit: {e}")
+        unit_df = read_sql("SELECT p.plant_name, u.unit_name, u.active FROM unit_master u JOIN plant_master p ON p.id=u.plant_id ORDER BY p.plant_name, u.unit_name")
+        st.dataframe(unit_df, use_container_width=True)
+
+    with tab_equipment:
+        units = read_sql("SELECT u.id, p.plant_name, u.unit_name FROM unit_master u JOIN plant_master p ON p.id=u.plant_id WHERE u.active=TRUE AND p.active=TRUE ORDER BY p.plant_name, u.unit_name")
+        if units.empty:
+            st.info("Tambahkan unit terlebih dahulu.")
+        else:
+            unit_labels = [f"{r.plant_name} | {r.unit_name}" for r in units.itertuples()]
+            unit_map = dict(zip(unit_labels, units["id"]))
+            with st.form("master_equipment_form"):
+                chosen_unit = st.selectbox("Unit", unit_labels)
+                equipment_code = st.text_input("Equipment Code", placeholder="Contoh: PC-001")
+                equipment_name = st.text_input("Equipment Name", placeholder="Contoh: Primary Crusher 01")
+                save_equipment = st.form_submit_button("Simpan Equipment", use_container_width=True)
+            if save_equipment:
+                if equipment_code.strip() and equipment_name.strip():
+                    try:
+                        run_sql("INSERT INTO equipment_master (unit_id, equipment_code, equipment_name) VALUES (:uid, :code, :name) ON CONFLICT (equipment_code) DO UPDATE SET unit_id=EXCLUDED.unit_id, equipment_name=EXCLUDED.equipment_name, active=TRUE", {"uid": unit_map[chosen_unit], "code": equipment_code.strip().upper(), "name": equipment_name.strip()})
+                        st.success("Equipment berhasil disimpan.")
+                        st.rerun()
+                    except Exception as e:
+                        st.error(f"Gagal menyimpan equipment: {e}")
+                else:
+                    st.error("Equipment Code dan Equipment Name wajib diisi.")
+        equipment_df = read_sql("SELECT p.plant_name, u.unit_name, e.equipment_code, e.equipment_name, e.active FROM equipment_master e JOIN unit_master u ON u.id=e.unit_id JOIN plant_master p ON p.id=u.plant_id ORDER BY p.plant_name, u.unit_name, e.equipment_code")
+        st.dataframe(equipment_df, use_container_width=True)
+
+    with tab_database:
+        st.markdown("### Ringkasan Master Data")
+        for label, query in [
+            ("Total Plant", "SELECT COUNT(*) AS n FROM plant_master WHERE active=TRUE"),
+            ("Total Unit", "SELECT COUNT(*) AS n FROM unit_master WHERE active=TRUE"),
+            ("Total Equipment", "SELECT COUNT(*) AS n FROM equipment_master WHERE active=TRUE AND unit_id IS NOT NULL")
+        ]:
+            st.metric(label, int(read_sql(query).iloc[0]["n"]))
+        st.info("Struktur master data: Plant → Unit → Equipment. Equipment lama yang sebelumnya terdaftar melalui Section akan dipindahkan relasinya ke Unit secara otomatis saat aplikasi dijalankan. Data historis tidak dihapus.")
+
+
+# =========================================================
+# 3. ASSET REGISTER
 # =========================================================
 
 elif menu == "Asset Register":
@@ -675,103 +846,93 @@ elif menu == "Maintenance Activity Log":
 
     st.markdown("## 🔧 Maintenance Activity Log")
 
-    asset_codes = get_asset_codes()
+    plants = read_sql("SELECT id, plant_name FROM plant_master WHERE active=TRUE ORDER BY plant_name")
 
-    if not asset_codes:
-        st.warning("Masukkan data asset terlebih dahulu pada Asset Register.")
+    if plants.empty:
+        st.warning("Belum ada master plant. Buka menu Plant Configuration untuk menyiapkan data.")
     else:
+        plant_map = dict(zip(plants["plant_name"], plants["id"]))
+        selected_plant = st.selectbox("Plant", list(plant_map.keys()), key="activity_plant")
 
-        with st.form("activity_form"):
+        units = read_sql("SELECT id, unit_name FROM unit_master WHERE plant_id=:pid AND active=TRUE ORDER BY unit_name", {"pid": plant_map[selected_plant]})
+        if units.empty:
+            st.warning("Belum ada unit untuk plant ini. Tambahkan melalui Plant Configuration.")
+        else:
+            unit_map = dict(zip(units["unit_name"], units["id"]))
+            selected_unit = st.selectbox("Unit", list(unit_map.keys()), key="activity_unit")
 
-            c1, c2 = st.columns(2)
+            equipment = read_sql("SELECT equipment_code, equipment_name FROM equipment_master WHERE unit_id=:uid AND active=TRUE ORDER BY equipment_code", {"uid": unit_map[selected_unit]})
+            if equipment.empty:
+                st.warning("Belum ada equipment pada unit ini. Tambahkan melalui Plant Configuration.")
+            else:
+                equipment_labels = [f"{r.equipment_code} | {r.equipment_name}" for r in equipment.itertuples()]
+                equipment_map = dict(zip(equipment_labels, equipment["equipment_code"]))
 
-            event_date = c1.date_input("Tanggal Activity", date.today())
-            asset_code = c2.selectbox("Asset Code", asset_codes)
+                with st.form("activity_form"):
+                    c1, c2 = st.columns(2)
+                    event_date = c1.date_input("Tanggal Activity", date.today())
+                    selected_equipment = c2.selectbox("Equipment", equipment_labels)
 
-            c3, c4 = st.columns(2)
+                    category = st.selectbox(
+                        "Category", ["BD", "WT"],
+                        help="BD = Breakdown. WT = pekerjaan dalam maintenance window."
+                    )
+                    issue = st.text_input("Issue / Problem")
+                    failure_mode = st.text_input("Failure Mode")
+                    action = st.text_area("Maintenance Action")
 
-            plant = c3.selectbox(
-                "Plant",
-                ["CPP", "BLC", "Crushing Plant", "Conveyor Plant", "Other"]
-            )
+                    c3, c4 = st.columns(2)
+                    start_time = c3.time_input("Start Time", time(7, 0))
+                    finish_time = c4.time_input("Finish Time", time(8, 0))
+                    duration = calculate_duration(start_time, finish_time)
+                    st.info(f"Activity Duration: {duration:.2f} jam")
 
-            location = c4.text_input("Location")
+                    technician = st.text_input("Technician / PIC")
+                    downtime_hours = st.number_input(
+                        "Actual Downtime (Hours)", min_value=0.0, step=0.25,
+                        help="Isi jika durasi downtime aktual diketahui. Jangan samakan otomatis dengan activity duration."
+                    )
+                    remarks = st.text_area("Remarks")
 
-            category = st.selectbox(
-                "Category",
-                ["BD", "WT"],
-                help="BD = Breakdown. WT = pekerjaan dalam maintenance window."
-            )
+                    save_activity = st.form_submit_button("💾 Save Activity", use_container_width=True)
 
-            issue = st.text_input("Issue / Problem")
-            failure_mode = st.text_input("Failure Mode")
-            action = st.text_area("Maintenance Action")
-
-            c5, c6 = st.columns(2)
-
-            start_time = c5.time_input("Start Time", time(7, 0))
-            finish_time = c6.time_input("Finish Time", time(8, 0))
-
-            duration = calculate_duration(start_time, finish_time)
-
-            st.info(f"Activity Duration: {duration:.2f} jam")
-
-            technician = st.text_input("Technician / PIC")
-
-            downtime_hours = st.number_input(
-                "Actual Downtime (Hours)",
-                min_value=0.0,
-                step=0.25,
-                help="Isi jika durasi downtime aktual diketahui. Jangan samakan otomatis dengan activity duration."
-            )
-
-            remarks = st.text_area("Remarks")
-
-            save_activity = st.form_submit_button(
-                "💾 Save Activity",
-                use_container_width=True
-            )
-
-            if save_activity:
-                if not issue.strip():
-                    st.error("Issue wajib diisi.")
-                else:
-                    try:
-                        run_sql("""
-                            INSERT INTO maintenance_activities (
-                                event_date, asset_code, location, plant,
-                                action, issue, category, start_time,
-                                finish_time, duration_hours, remarks,
-                                failure_mode, downtime_hours, technician
-                            )
-                            VALUES (
-                                :event_date, :asset_code, :location, :plant,
-                                :action, :issue, :category, :start_time,
-                                :finish_time, :duration_hours, :remarks,
-                                :failure_mode, :downtime_hours, :technician
-                            )
-                        """, {
-                            "event_date": event_date,
-                            "asset_code": asset_code,
-                            "location": location,
-                            "plant": plant,
-                            "action": action,
-                            "issue": issue,
-                            "category": category,
-                            "start_time": start_time,
-                            "finish_time": finish_time,
-                            "duration_hours": duration,
-                            "remarks": remarks,
-                            "failure_mode": failure_mode,
-                            "downtime_hours": downtime_hours,
-                            "technician": technician
-                        })
-
-                        st.success("Maintenance activity berhasil disimpan.")
-                        st.rerun()
-
-                    except Exception as e:
-                        st.error(f"Gagal menyimpan activity: {e}")
+                    if save_activity:
+                        if not issue.strip():
+                            st.error("Issue wajib diisi.")
+                        else:
+                            try:
+                                selected_code = equipment_map[selected_equipment]
+                                run_sql("""
+                                    INSERT INTO maintenance_activities (
+                                        event_date, asset_code, location, plant, unit_name,
+                                        action, issue, category, start_time, finish_time, duration_hours,
+                                        remarks, failure_mode, downtime_hours, technician
+                                    ) VALUES (
+                                        :event_date, :asset_code, :location, :plant, :unit_name,
+                                        :action, :issue, :category, :start_time, :finish_time, :duration_hours,
+                                        :remarks, :failure_mode, :downtime_hours, :technician
+                                    )
+                                """, {
+                                    "event_date": event_date,
+                                    "asset_code": selected_code,
+                                    "location": selected_unit,
+                                    "plant": selected_plant,
+                                    "unit_name": selected_unit,
+                                    "action": action,
+                                    "issue": issue,
+                                    "category": category,
+                                    "start_time": start_time,
+                                    "finish_time": finish_time,
+                                    "duration_hours": duration,
+                                    "remarks": remarks,
+                                    "failure_mode": failure_mode,
+                                    "downtime_hours": downtime_hours,
+                                    "technician": technician
+                                })
+                                st.success("Maintenance activity berhasil disimpan.")
+                                st.rerun()
+                            except Exception as e:
+                                st.error(f"Gagal menyimpan activity: {e}")
 
     st.divider()
     st.markdown("### Activity History")
@@ -1867,11 +2028,11 @@ elif menu == "Spare Parts & Inventory":
 # =========================================================
     # EDIT DATA BARANG
     # =========================================================
-
+    
     with tab_edit:
         st.subheader("✏️ EDIT DATA BARANG")
         st.caption("Gunakan fitur ini untuk memperbaiki data barang yang salah input.")
-
+    
         # Ambil daftar barang
         df_edit = pd.read_sql(
             text("""
@@ -1882,7 +2043,7 @@ elif menu == "Spare Parts & Inventory":
             """),
             engine
         )
-
+    
         if df_edit.empty:
             st.info("Belum ada data barang.")
         else:
@@ -1891,63 +2052,63 @@ elif menu == "Spare Parts & Inventory":
                 " | " +
                 df_edit["part_code"].fillna("")
             )
-
+    
             selected_edit = st.selectbox(
                 "Cari barang yang ingin diedit",
                 options=df_edit["display"].tolist(),
                 key="edit_inventory_select"
             )
-
+    
             selected_row = df_edit[
                 df_edit["display"] == selected_edit
             ].iloc[0]
-
+    
             st.divider()
             st.markdown("#### INFORMASI BARANG")
-
+    
             with st.form("edit_inventory_form"):
                 col1, col2 = st.columns(2)
-
+    
                 with col1:
                     edit_code = st.text_input(
                         "Part Code",
                         value=str(selected_row["part_code"] or "")
                     )
-
+    
                     edit_name = st.text_input(
                         "Nama Barang",
                         value=str(selected_row["part_name"] or "")
                     )
-
+    
                     edit_spec = st.text_area(
                         "Spesifikasi Barang",
                         value=str(selected_row["specification"] or "")
                     )
-
+    
                 with col2:
                     edit_unit = st.text_input(
                         "Unit",
                         value=str(selected_row["unit"] or "")
                     )
-
+    
                     edit_min_stock = st.number_input(
                         "Minimum Stock",
                         min_value=0.0,
                         value=float(selected_row["min_stock"] or 0),
                         step=1.0
                     )
-
+    
                     st.number_input(
                         "Stok Saat Ini",
                         value=float(selected_row["stock"] or 0),
                         disabled=True
                     )
-
+    
                 save_edit = st.form_submit_button(
                     "💾 SIMPAN PERUBAHAN",
                     use_container_width=True
                 )
-
+    
                 if save_edit:
                     if not edit_code.strip() or not edit_name.strip():
                         st.error("Part Code dan Nama Barang wajib diisi.")
@@ -1966,12 +2127,12 @@ elif menu == "Spare Parts & Inventory":
                                         "id": int(selected_row["id"])
                                     }
                                 ).scalar()
-
+    
                                 if duplicate:
                                     raise ValueError(
                                         "Part Code sudah digunakan barang lain."
                                     )
-
+    
                                 conn.execute(
                                     text("""
                                         UPDATE spare_parts
@@ -1991,14 +2152,14 @@ elif menu == "Spare Parts & Inventory":
                                         "id": int(selected_row["id"])
                                     }
                                 )
-
+    
                             st.success("Data barang berhasil diperbarui.")
                             st.rerun()
-
+    
                         except Exception as e:
                             st.error(f"Gagal memperbarui data: {e}")
-
-
+    
+    
 
 
 # =========================================================
