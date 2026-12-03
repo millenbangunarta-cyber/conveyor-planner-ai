@@ -1865,138 +1865,138 @@ elif menu == "Spare Parts & Inventory":
         st.info("Belum ada riwayat transaksi.")
 
 # =========================================================
-# EDIT DATA BARANG
-# =========================================================
+    # EDIT DATA BARANG
+    # =========================================================
 
-with tab_edit:
-    st.subheader("✏️ EDIT DATA BARANG")
-    st.caption("Gunakan fitur ini untuk memperbaiki data barang yang salah input.")
+    with tab_edit:
+        st.subheader("✏️ EDIT DATA BARANG")
+        st.caption("Gunakan fitur ini untuk memperbaiki data barang yang salah input.")
 
-    # Ambil daftar barang
-    df_edit = pd.read_sql(
-        text("""
-            SELECT id, part_code, part_name, specification,
-                   unit, stock, min_stock
-            FROM spare_parts
-            ORDER BY part_name
-        """),
-        engine
-    )
-
-    if df_edit.empty:
-        st.info("Belum ada data barang.")
-    else:
-        df_edit["display"] = (
-            df_edit["part_name"].fillna("") +
-            " | " +
-            df_edit["part_code"].fillna("")
+        # Ambil daftar barang
+        df_edit = pd.read_sql(
+            text("""
+                SELECT id, part_code, part_name, specification,
+                       unit, stock, min_stock
+                FROM spare_parts
+                ORDER BY part_name
+            """),
+            engine
         )
 
-        selected_edit = st.selectbox(
-            "Cari barang yang ingin diedit",
-            options=df_edit["display"].tolist(),
-            key="edit_inventory_select"
-        )
-
-        selected_row = df_edit[
-            df_edit["display"] == selected_edit
-        ].iloc[0]
-
-        st.divider()
-        st.markdown("#### INFORMASI BARANG")
-
-        with st.form("edit_inventory_form"):
-            col1, col2 = st.columns(2)
-
-            with col1:
-                edit_code = st.text_input(
-                    "Part Code",
-                    value=str(selected_row["part_code"] or "")
-                )
-
-                edit_name = st.text_input(
-                    "Nama Barang",
-                    value=str(selected_row["part_name"] or "")
-                )
-
-                edit_spec = st.text_area(
-                    "Spesifikasi Barang",
-                    value=str(selected_row["specification"] or "")
-                )
-
-            with col2:
-                edit_unit = st.text_input(
-                    "Unit",
-                    value=str(selected_row["unit"] or "")
-                )
-
-                edit_min_stock = st.number_input(
-                    "Minimum Stock",
-                    min_value=0.0,
-                    value=float(selected_row["min_stock"] or 0),
-                    step=1.0
-                )
-
-                st.number_input(
-                    "Stok Saat Ini",
-                    value=float(selected_row["stock"] or 0),
-                    disabled=True
-                )
-
-            save_edit = st.form_submit_button(
-                "💾 SIMPAN PERUBAHAN",
-                use_container_width=True
+        if df_edit.empty:
+            st.info("Belum ada data barang.")
+        else:
+            df_edit["display"] = (
+                df_edit["part_name"].fillna("") +
+                " | " +
+                df_edit["part_code"].fillna("")
             )
 
-            if save_edit:
-                if not edit_code.strip() or not edit_name.strip():
-                    st.error("Part Code dan Nama Barang wajib diisi.")
-                else:
-                    try:
-                        with engine.begin() as conn:
-                            duplicate = conn.execute(
-                                text("""
-                                    SELECT COUNT(*)
-                                    FROM spare_parts
-                                    WHERE part_code = :code
-                                    AND id != :id
-                                """),
-                                {
-                                    "code": edit_code.strip(),
-                                    "id": int(selected_row["id"])
-                                }
-                            ).scalar()
+            selected_edit = st.selectbox(
+                "Cari barang yang ingin diedit",
+                options=df_edit["display"].tolist(),
+                key="edit_inventory_select"
+            )
 
-                            if duplicate:
-                                raise ValueError(
-                                    "Part Code sudah digunakan barang lain."
+            selected_row = df_edit[
+                df_edit["display"] == selected_edit
+            ].iloc[0]
+
+            st.divider()
+            st.markdown("#### INFORMASI BARANG")
+
+            with st.form("edit_inventory_form"):
+                col1, col2 = st.columns(2)
+
+                with col1:
+                    edit_code = st.text_input(
+                        "Part Code",
+                        value=str(selected_row["part_code"] or "")
+                    )
+
+                    edit_name = st.text_input(
+                        "Nama Barang",
+                        value=str(selected_row["part_name"] or "")
+                    )
+
+                    edit_spec = st.text_area(
+                        "Spesifikasi Barang",
+                        value=str(selected_row["specification"] or "")
+                    )
+
+                with col2:
+                    edit_unit = st.text_input(
+                        "Unit",
+                        value=str(selected_row["unit"] or "")
+                    )
+
+                    edit_min_stock = st.number_input(
+                        "Minimum Stock",
+                        min_value=0.0,
+                        value=float(selected_row["min_stock"] or 0),
+                        step=1.0
+                    )
+
+                    st.number_input(
+                        "Stok Saat Ini",
+                        value=float(selected_row["stock"] or 0),
+                        disabled=True
+                    )
+
+                save_edit = st.form_submit_button(
+                    "💾 SIMPAN PERUBAHAN",
+                    use_container_width=True
+                )
+
+                if save_edit:
+                    if not edit_code.strip() or not edit_name.strip():
+                        st.error("Part Code dan Nama Barang wajib diisi.")
+                    else:
+                        try:
+                            with engine.begin() as conn:
+                                duplicate = conn.execute(
+                                    text("""
+                                        SELECT COUNT(*)
+                                        FROM spare_parts
+                                        WHERE part_code = :code
+                                        AND id != :id
+                                    """),
+                                    {
+                                        "code": edit_code.strip(),
+                                        "id": int(selected_row["id"])
+                                    }
+                                ).scalar()
+
+                                if duplicate:
+                                    raise ValueError(
+                                        "Part Code sudah digunakan barang lain."
+                                    )
+
+                                conn.execute(
+                                    text("""
+                                        UPDATE spare_parts
+                                        SET part_code = :code,
+                                            part_name = :name,
+                                            specification = :spec,
+                                            unit = :unit,
+                                            min_stock = :min_stock
+                                        WHERE id = :id
+                                    """),
+                                    {
+                                        "code": edit_code.strip(),
+                                        "name": edit_name.strip(),
+                                        "spec": edit_spec.strip(),
+                                        "unit": edit_unit.strip(),
+                                        "min_stock": edit_min_stock,
+                                        "id": int(selected_row["id"])
+                                    }
                                 )
 
-                            conn.execute(
-                                text("""
-                                    UPDATE spare_parts
-                                    SET part_code = :code,
-                                        part_name = :name,
-                                        specification = :spec,
-                                        unit = :unit,
-                                        min_stock = :min_stock
-                                    WHERE id = :id
-                                """),
-                                {
-                                    "code": edit_code.strip(),
-                                    "name": edit_name.strip(),
-                                    "spec": edit_spec.strip(),
-                                    "unit": edit_unit.strip(),
-                                    "min_stock": edit_min_stock,
-                                    "id": int(selected_row["id"])
-                                }
-                            )
+                            st.success("Data barang berhasil diperbarui.")
+                            st.rerun()
 
-                        st.success("Data barang berhasil diperbarui.")
-                        st.rerun()
-
-                    except Exception as e:
-                        st.error(f"Gagal memperbarui data: {e}")
+                        except Exception as e:
+                            st.error(f"Gagal memperbarui data: {e}")
 
 
 
