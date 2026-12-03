@@ -116,12 +116,22 @@ def initialize_database():
 
     statements = [
 
+        # Use a dedicated sequence name to avoid collision with an orphaned
+        # plant_master_id_seq left behind by an earlier/partial DB setup.
+        """
+        CREATE SEQUENCE IF NOT EXISTS plant_master_id_seq_fix
+        """,
+
         """
         CREATE TABLE IF NOT EXISTS plant_master (
-            id SERIAL PRIMARY KEY,
+            id INTEGER PRIMARY KEY DEFAULT nextval('plant_master_id_seq_fix'),
             plant_name VARCHAR(100) UNIQUE NOT NULL,
             active BOOLEAN DEFAULT TRUE
         )
+        """,
+
+        """
+        ALTER SEQUENCE plant_master_id_seq_fix OWNED BY plant_master.id
         """,
 
         """
