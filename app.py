@@ -1231,7 +1231,6 @@ elif menu == "Reliability Analysis":
         - Jangan menggunakan selang tanggal antar-BD sebagai MTBF tanpa data jam operasi.
         """)
 
-
 # =========================================================
 # 8. SPARE PARTS & INVENTORY
 # =========================================================
@@ -1239,187 +1238,631 @@ elif menu == "Reliability Analysis":
 elif menu == "Spare Parts & Inventory":
 
     st.markdown("## 📦 Spare Parts & Inventory")
+    st.caption("Inventory Management - Barang Masuk, Barang Keluar, dan Monitoring Stok")
 
-    with st.expander("➕ Add Spare Part", expanded=True):
+    # -----------------------------------------------------
+    # DATABASE MIGRATION - TAMBAH KOLOM SPESIFIKASI
+    # -----------------------------------------------------
+    try:
+        with engine.begin() as conn:
+            conn.execute(text("""
+                ALTER TABLE spare_parts
+                ADD COLUMN IF NOT EXISTS specification TEXT
+            """))
+    except Exception as e:
+        st.error(f"Gagal menyiapkan kolom spesifikasi: {e}")
+        st.stop()
 
-        with st.form("part_form"):
+    # -----------------------------------------------------
+    # HELPER: SIMPAN TRANSAKSI STOK
+    # -----------------------------------------------------
+    def save_inventory_transaction(
+        part_code,
+        transaction_type,
+        quantity,
+        transaction_date,
+        reference,
+        remarks
+    ):
+        with engine.begin() as conn:
 
-            c1, c2 = st.columns(2)
+            # Kunci data stok agar transaksi lebih aman
+            result = conn.execute(text("""
+                SELECT stock
+                FROM spare_parts
+                WHERE part_code = :code
+                FOR UPDATE
+            """), {"code": part_code})
 
-            part_code = c1.text_input("Part Code")
-            part_name = c2.text_input("Part Name")
+            row = result.fetchone()
 
-            c3, c4 = st.columns(2)
+            if row is None:
+                raise ValueError("Barang tidak ditemukan.")
 
-            unit = c3.selectbox(
-                "Unit",
-                ["Pcs", "Set", "Meter", "Roll", "Liter", "Kg", "Other"]
-            )
+            current_stock = float(row[0] or 0)
 
-            storage_location = c4.text_input("Storage Location")
+            if transaction_type == "OUT" and quantity > current_stock:
+                raise ValueError(
+                    f"Stok tidak mencukupi. Stok tersedia: {current_stock}"
+                )
 
-            c5, c6 = st.columns(2)
+            if transaction_type == "IN":
+                new_stock = current_stock + quantity
+            else:
+                new_stock = current_stock - quantity
 
-            stock = c5.number_input("Initial Stock", min_value=0.0)
-            min_stock = c6.number_input("Minimum Stock", min_value=0.0)
+            conn.execute(text("""
+                UPDATE spare_parts
+                SET stock = :stock
+                WHERE part_code = :code
+            """), {
+                "stock": new_stock,
+                "code": part_code
+            })
 
-            save_part = st.form_submit_button("Save Spare Part")
+            conn.execute(text("""
+                INSERT INTO stock_transactions (
+                    transaction_date,
+                    part_code,
+                    transaction_type,
+                    quantity,
+                    reference,
+                    remarks
+                )
+                VALUES (
+                    :date,
+                    :code,
+                    :type,
+                    :quantity,
+                    :reference,
+                    :remarks
+                )
+            """), {
+                "date": transaction_date,
+                "code": part_code,
+                "type": transaction_type,
+                "quantity": quantity,
+                "reference": reference,
+                "remarks": remarks
+            })
 
-            if save_part:
-                if not part_code.strip() or not part_name.strip():
-                    st.error("Part Code dan Part Name wajib diisi.")
-                else:
-                    try:
-                        run_sql("""
-                            INSERT INTO spare_parts (
-                                part_code, part_name, unit,
-                                stock, min_stock, storage_location
-                            )
-                            VALUES (
-                                :code, :name, :unit,
-                                :stock, :min_stock, :location
-                            )
-                            ON CONFLICT (part_code) DO UPDATE SET
-                                part_name=EXCLUDED.part_name,
-                                unit=EXCLUDED.unit,
-                                min_stock=EXCLUDED.min_stock,
-                                storage_location=EXCLUDED.storage_location
-                        """, {
-                            "code": part_code,
-                            "name": part_name,
-                            "unit": unit,
-                            "stock": stock,
-                            "min_stock": min_stock,
-                            "location": storage_location
-                        })
+        return new_stock
 
-                        st.success("Spare part berhasil disimpan.")
-                        st.rerun()
+    # -----------------------------------------------------
+    # LOAD DATA INVENTORY
+    # -----------------------------------------------------
+    parts = read_sql("""
+        SELECT
+            part_code,
+            part_name,
+            specification,
+            unit,
+            stock,
+            min_stock
+        FROM spare_parts
+        ORDER BY part_name
+    """)
 
-                    except Exception as e:
-                        st.error(f"Gagal menyimpan spare part: {e}")
+    # -----------------------------------------------------
+    # KPI INVENTORY
+    # -----------------------------------------------------
+    total_items = len(parts)
+
+    total_stock = (
+        float(parts["stock"].fillna(0).sum())
+        if not parts.empty else 0
+    )
+
+    low_stock = (
+        int((parts["stock"] <= parts["min_stock"]).sum())
+        if not parts.empty else 0
+    )
+
+    k1, k2, k3 = st.columns(3)
+
+    with k1:
+        show_kpi("TOTAL JENIS BARANG", total_items, "#1976d2")
+
+    with k2:
+        show_kpi("TOTAL STOK", f"{total_stock:,.2f}", "#159957")
+
+    with k3:
+        show_kpi("LOW STOCK", low_stock, "#e67e22")
 
     st.divider()
 
-    parts = read_sql("SELECT * FROM spare_parts ORDER BY part_name")
+    # -----------------------------------------------------
+    # TAB BARANG MASUK DAN BARANG KELUAR
+    # -----------------------------------------------------
+    tab_in, tab_out = st.tabs([
+        "📥 BARANG MASUK",
+        "📤 BARANG KELUAR"
+    ])
 
-    st.markdown("### Inventory List")
+    # =====================================================
+    # TAB 1 - BARANG MASUK
+    # =====================================================
+    with tab_in:
 
-    if not parts.empty:
-
-        parts["Stock Status"] = parts.apply(
-            lambda x: "LOW STOCK"
-            if float(x["stock"]) <= float(x["min_stock"])
-            else "NORMAL",
-            axis=1
+        st.markdown("### 📥 Penerimaan Barang")
+        st.info(
+            "Daftarkan barang baru atau pilih barang yang sudah terdaftar "
+            "untuk menambahkan stok."
         )
 
-        st.dataframe(parts, use_container_width=True)
+        existing_codes = (
+            parts["part_code"].dropna().astype(str).tolist()
+            if not parts.empty else []
+        )
 
-        st.markdown("### Stock Transaction")
+        # Format pilihan agar pencarian dapat menggunakan nama atau kode
+        part_options = ["➕ TAMBAH BARANG BARU"]
 
-        part_codes = parts["part_code"].astype(str).tolist()
+        if not parts.empty:
+            for _, item in parts.iterrows():
+                part_options.append(
+                    f"{item['part_name']} | {item['part_code']}"
+                )
 
-        with st.form("stock_transaction_form"):
+        with st.form("inventory_in_form"):
 
-            part_code = st.selectbox("Select Part", part_codes)
-
-            transaction_type = st.selectbox(
-                "Transaction Type",
-                ["IN", "OUT"]
+            selected_item = st.selectbox(
+                "Cari / Pilih Barang",
+                part_options,
+                help="Ketik nama barang atau kode barang untuk mencari."
             )
 
-            quantity = st.number_input(
-                "Quantity",
-                min_value=0.01,
-                value=1.0,
-                step=1.0
-            )
+            st.divider()
 
-            transaction_date = st.date_input(
-                "Transaction Date",
-                date.today()
-            )
+            # -------------------------------------------------
+            # FORM BARANG BARU
+            # -------------------------------------------------
+            if selected_item == "➕ TAMBAH BARANG BARU":
 
-            reference = st.text_input("Reference / WO Number")
-            remarks = st.text_area("Remarks")
+                st.markdown("#### 🆕 Registrasi Barang Baru")
 
-            save_transaction = st.form_submit_button(
-                "Save Transaction"
-            )
+                c1, c2 = st.columns(2)
 
-            if save_transaction:
+                new_code = c1.text_input(
+                    "Part Code / Kode Barang",
+                    placeholder="Contoh: BRG-001"
+                )
 
-                current = parts[
-                    parts["part_code"].astype(str) == part_code
+                new_name = c2.text_input(
+                    "Nama Barang",
+                    placeholder="Contoh: Bearing 22220 EK"
+                )
+
+                new_specification = st.text_area(
+                    "Spesifikasi Barang",
+                    placeholder=(
+                        "Contoh: Spherical Roller Bearing, "
+                        "Type 22220 EK, SKF"
+                    ),
+                    height=90
+                )
+
+                c3, c4 = st.columns(2)
+
+                new_unit = c3.selectbox(
+                    "Satuan",
+                    [
+                        "Pcs",
+                        "Set",
+                        "Unit",
+                        "Meter",
+                        "Roll",
+                        "Liter",
+                        "Kg",
+                        "Box",
+                        "Other"
+                    ]
+                )
+
+                new_min_stock = c4.number_input(
+                    "Minimum Stock",
+                    min_value=0.0,
+                    value=0.0,
+                    step=1.0
+                )
+
+                st.markdown("#### 📦 Data Barang Masuk")
+
+                c5, c6 = st.columns(2)
+
+                new_quantity = c5.number_input(
+                    "Jumlah Barang Masuk",
+                    min_value=0.01,
+                    value=1.0,
+                    step=1.0
+                )
+
+                new_date = c6.date_input(
+                    "Tanggal Barang Masuk",
+                    value=date.today()
+                )
+
+                new_reference = st.text_input(
+                    "Reference / Nomor PO"
+                )
+
+                new_remarks = st.text_area(
+                    "Keterangan Barang Masuk"
+                )
+
+            # -------------------------------------------------
+            # FORM BARANG YANG SUDAH TERDAFTAR
+            # -------------------------------------------------
+            else:
+
+                selected_code = selected_item.split(" | ")[-1]
+
+                selected_data = parts[
+                    parts["part_code"].astype(str) == selected_code
                 ].iloc[0]
 
-                current_stock = float(current["stock"])
+                st.markdown("#### Informasi Barang")
 
-                if transaction_type == "OUT" and quantity > current_stock:
-                    st.error(
-                        f"Stock tidak cukup. Stock tersedia: {current_stock}"
-                    )
+                st.write(f"**Nama:** {selected_data['part_name']}")
+                st.write(
+                    f"**Spesifikasi:** "
+                    f"{selected_data['specification'] or '-'}"
+                )
+                st.write(f"**Kode:** {selected_code}")
+                st.write(f"**Stok Saat Ini:** {selected_data['stock']}")
 
-                else:
+                c1, c2 = st.columns(2)
 
-                    new_stock = (
-                        current_stock + quantity
-                        if transaction_type == "IN"
-                        else current_stock - quantity
-                    )
+                in_quantity = c1.number_input(
+                    "Jumlah Barang Masuk",
+                    min_value=0.01,
+                    value=1.0,
+                    step=1.0
+                )
 
-                    try:
-                        with engine.begin() as conn:
+                in_date = c2.date_input(
+                    "Tanggal Barang Masuk",
+                    value=date.today()
+                )
 
-                            conn.execute(text("""
-                                UPDATE spare_parts
-                                SET stock=:stock
-                                WHERE part_code=:code
-                            """), {
-                                "stock": new_stock,
-                                "code": part_code
-                            })
+                in_reference = st.text_input(
+                    "Reference / Nomor PO"
+                )
 
-                            conn.execute(text("""
-                                INSERT INTO stock_transactions (
-                                    transaction_date, part_code,
-                                    transaction_type, quantity,
-                                    reference, remarks
-                                )
-                                VALUES (
-                                    :date, :code, :type,
-                                    :quantity, :reference, :remarks
-                                )
-                            """), {
-                                "date": transaction_date,
-                                "code": part_code,
-                                "type": transaction_type,
-                                "quantity": quantity,
-                                "reference": reference,
-                                "remarks": remarks
-                            })
+                in_remarks = st.text_area(
+                    "Keterangan Barang Masuk"
+                )
+
+            submit_in = st.form_submit_button(
+                "💾 SIMPAN BARANG MASUK",
+                use_container_width=True
+            )
+
+            if submit_in:
+
+                try:
+
+                    # Barang baru
+                    if selected_item == "➕ TAMBAH BARANG BARU":
+
+                        if not new_code.strip() or not new_name.strip():
+                            st.error(
+                                "Kode barang dan nama barang wajib diisi."
+                            )
+
+                        else:
+
+                            with engine.begin() as conn:
+
+                                # Daftarkan barang baru
+                                conn.execute(text("""
+                                    INSERT INTO spare_parts (
+                                        part_code,
+                                        part_name,
+                                        specification,
+                                        unit,
+                                        stock,
+                                        min_stock
+                                    )
+                                    VALUES (
+                                        :code,
+                                        :name,
+                                        :specification,
+                                        :unit,
+                                        0,
+                                        :min_stock
+                                    )
+                                """), {
+                                    "code": new_code.strip(),
+                                    "name": new_name.strip(),
+                                    "specification": new_specification.strip(),
+                                    "unit": new_unit,
+                                    "min_stock": new_min_stock
+                                })
+
+                                # Catat transaksi barang masuk
+                                conn.execute(text("""
+                                    INSERT INTO stock_transactions (
+                                        transaction_date,
+                                        part_code,
+                                        transaction_type,
+                                        quantity,
+                                        reference,
+                                        remarks
+                                    )
+                                    VALUES (
+                                        :date,
+                                        :code,
+                                        'IN',
+                                        :quantity,
+                                        :reference,
+                                        :remarks
+                                    )
+                                """), {
+                                    "date": new_date,
+                                    "code": new_code.strip(),
+                                    "quantity": new_quantity,
+                                    "reference": new_reference,
+                                    "remarks": new_remarks
+                                })
+
+                                # Update stok awal
+                                conn.execute(text("""
+                                    UPDATE spare_parts
+                                    SET stock = :stock
+                                    WHERE part_code = :code
+                                """), {
+                                    "stock": new_quantity,
+                                    "code": new_code.strip()
+                                })
+
+                            st.success(
+                                f"Barang {new_name} berhasil didaftarkan. "
+                                f"Stok awal: {new_quantity} {new_unit}"
+                            )
+
+                            st.rerun()
+
+                    # Barang yang sudah terdaftar
+                    else:
+
+                        latest_stock = save_inventory_transaction(
+                            selected_code,
+                            "IN",
+                            in_quantity,
+                            in_date,
+                            in_reference,
+                            in_remarks
+                        )
 
                         st.success(
-                            f"Transaksi berhasil. Stock terbaru: {new_stock}"
+                            f"Barang masuk berhasil. "
+                            f"Stok terbaru: {latest_stock}"
                         )
+
+                        st.rerun()
+
+                except Exception as e:
+                    st.error(f"Gagal menyimpan barang masuk: {e}")
+
+    # =====================================================
+    # TAB 2 - BARANG KELUAR
+    # =====================================================
+    with tab_out:
+
+        st.markdown("### 📤 Pengeluaran Barang")
+        st.info(
+            "Pilih barang yang sudah terdaftar. "
+            "Stok akan berkurang otomatis setelah transaksi disimpan."
+        )
+
+        if not parts.empty:
+
+            out_options = []
+
+            for _, item in parts.iterrows():
+                out_options.append(
+                    f"{item['part_name']} | {item['part_code']}"
+                )
+
+            with st.form("inventory_out_form"):
+
+                selected_out = st.selectbox(
+                    "Cari / Pilih Barang",
+                    out_options,
+                    help="Ketik nama atau kode barang untuk mencari."
+                )
+
+                out_code = selected_out.split(" | ")[-1]
+
+                out_data = parts[
+                    parts["part_code"].astype(str) == out_code
+                ].iloc[0]
+
+                st.divider()
+
+                st.write(f"**Nama Barang:** {out_data['part_name']}")
+                st.write(
+                    f"**Spesifikasi:** {out_data['specification'] or '-'}"
+                )
+                st.write(f"**Kode Barang:** {out_code}")
+                st.write(f"**Stok Tersedia:** {out_data['stock']} {out_data['unit']}")
+
+                c1, c2 = st.columns(2)
+
+                out_quantity = c1.number_input(
+                    "Jumlah Barang Keluar",
+                    min_value=0.01,
+                    value=1.0,
+                    step=1.0
+                )
+
+                out_date = c2.date_input(
+                    "Tanggal Barang Keluar",
+                    value=date.today()
+                )
+
+                out_reference = st.text_input(
+                    "Reference / Nomor WO"
+                )
+
+                out_remarks = st.text_area(
+                    "Keperluan / Keterangan"
+                )
+
+                submit_out = st.form_submit_button(
+                    "💾 SIMPAN BARANG KELUAR",
+                    use_container_width=True
+                )
+
+                if submit_out:
+
+                    try:
+
+                        latest_stock = save_inventory_transaction(
+                            out_code,
+                            "OUT",
+                            out_quantity,
+                            out_date,
+                            out_reference,
+                            out_remarks
+                        )
+
+                        st.success(
+                            f"Barang keluar berhasil. "
+                            f"Sisa stok: {latest_stock}"
+                        )
+
                         st.rerun()
 
                     except Exception as e:
-                        st.error(f"Gagal transaksi: {e}")
+                        st.error(f"Gagal menyimpan barang keluar: {e}")
 
-        st.markdown("### Transaction History")
+        else:
+            st.warning(
+                "Belum ada barang terdaftar. "
+                "Silakan daftarkan barang melalui menu Barang Masuk."
+            )
 
-        transactions = read_sql("""
-            SELECT * FROM stock_transactions
-            ORDER BY transaction_date DESC, id DESC
-        """)
+    # =====================================================
+    # INVENTORY LIST
+    # =====================================================
+    st.divider()
 
-        if not transactions.empty:
-            st.dataframe(transactions, use_container_width=True)
+    st.markdown("### 📋 Inventory List")
+
+    parts = read_sql("""
+        SELECT
+            part_code,
+            part_name,
+            specification,
+            unit,
+            stock,
+            min_stock
+        FROM spare_parts
+        ORDER BY part_name
+    """)
+
+    if not parts.empty:
+
+        search_inventory = st.text_input(
+            "🔎 Cari Barang di Inventory",
+            placeholder="Ketik nama barang, kode, atau spesifikasi..."
+        )
+
+        if search_inventory.strip():
+
+            keyword = search_inventory.lower()
+
+            filtered_parts = parts[
+                parts.apply(
+                    lambda row: keyword in " ".join([
+                        str(row["part_code"] or ""),
+                        str(row["part_name"] or ""),
+                        str(row["specification"] or "")
+                    ]).lower(),
+                    axis=1
+                )
+            ]
+
+        else:
+            filtered_parts = parts.copy()
+
+        filtered_parts["Status Stok"] = filtered_parts.apply(
+            lambda row: (
+                "LOW STOCK"
+                if float(row["stock"] or 0) <= float(row["min_stock"] or 0)
+                else "NORMAL"
+            ),
+            axis=1
+        )
+
+        st.dataframe(
+            filtered_parts,
+            use_container_width=True,
+            hide_index=True
+        )
+
+        st.download_button(
+            "📥 Download Inventory CSV",
+            data=filtered_parts.to_csv(index=False).encode("utf-8-sig"),
+            file_name="inventory_fixed_plant.csv",
+            mime="text/csv"
+        )
 
     else:
-        st.info("Belum ada spare part.")
+        st.info("Belum ada barang terdaftar.")
+
+    # =====================================================
+    # TRANSACTION HISTORY
+    # =====================================================
+    st.divider()
+
+    st.markdown("### 📑 Transaction History")
+
+    transactions = read_sql("""
+        SELECT
+            t.id,
+            t.transaction_date,
+            t.part_code,
+            p.part_name,
+            p.specification,
+            t.transaction_type,
+            t.quantity,
+            p.unit,
+            t.reference,
+            t.remarks
+        FROM stock_transactions t
+        LEFT JOIN spare_parts p
+            ON t.part_code = p.part_code
+        ORDER BY t.transaction_date DESC, t.id DESC
+    """)
+
+    if not transactions.empty:
+
+        transactions["Transaction Type"] = transactions[
+            "transaction_type"
+        ].map({
+            "IN": "BARANG MASUK",
+            "OUT": "BARANG KELUAR"
+        }).fillna(transactions["transaction_type"])
+
+        st.dataframe(
+            transactions,
+            use_container_width=True,
+            hide_index=True
+        )
+
+        st.download_button(
+            "📥 Download Transaction History",
+            data=transactions.to_csv(index=False).encode("utf-8-sig"),
+            file_name="inventory_transaction_history.csv",
+            mime="text/csv"
+        )
+
+    else:
+        st.info("Belum ada riwayat transaksi.")
+
 
 
 # =========================================================
