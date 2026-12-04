@@ -342,30 +342,36 @@ hr {border-color:rgba(48,133,78,.16)!important;}
  *,*::before,*::after {animation-duration:.01ms!important;transition-duration:.01ms!important;}
 }
 
-/* RESPONSIVE CANVAS FIX — allow the workspace to use all available width */
-/* Do not force a fixed width on the sidebar while Streamlit is collapsing it. */
-[data-testid="stSidebar"][aria-expanded="true"] {
-  width:292px!important; min-width:292px!important; max-width:292px!important;
-  flex:0 0 292px!important;
+/* RESPONSIVE CANVAS FIX — let Streamlit control sidebar collapse natively.
+   Earlier CSS forced a fixed sidebar width and could prevent the main canvas
+   from reclaiming the space after the sidebar was closed. */
+[data-testid="stSidebar"] {
+  width:unset!important; min-width:unset!important; max-width:unset!important;
+  flex:initial!important;
 }
-[data-testid="stSidebar"][aria-expanded="false"] {
-  width:0!important; min-width:0!important; max-width:0!important;
-  flex:0 0 0!important; overflow:hidden!important;
-  border:0!important; box-shadow:none!important;
+/* Streamlit's main section must be the flexible column in the app shell. */
+[data-testid="stAppViewContainer"] > section.main,
+[data-testid="stAppViewContainer"] > [data-testid="stMain"],
+section.main {
+  flex:1 1 0%!important; width:0!important; min-width:0!important;
+  max-width:none!important;
 }
-/* Main workspace expands with the viewport when the sidebar is closed. */
-[data-testid="stMain"] {
-  width:100%!important; min-width:0!important; flex:1 1 auto!important;
-}
-[data-testid="stMain"] .block-container,
+[data-testid="stMain"],
 [data-testid="stMainBlockContainer"],
+[data-testid="stMain"] .block-container,
+section.main .block-container,
 .block-container {
   width:100%!important; max-width:none!important;
-  margin-left:auto!important; margin-right:auto!important;
+  margin-left:0!important; margin-right:0!important;
+  box-sizing:border-box!important;
 }
 @media (min-width:761px) {
   [data-testid="stMain"] .block-container,
-  .block-container {padding-left:clamp(1.5rem,3vw,3.5rem)!important;padding-right:clamp(1.5rem,3vw,3.5rem)!important;}
+  section.main .block-container,
+  .block-container {
+    padding-left:clamp(1.25rem,2.4vw,2.75rem)!important;
+    padding-right:clamp(1.25rem,2.4vw,2.75rem)!important;
+  }
 }
 </style>
 """, unsafe_allow_html=True)
