@@ -242,7 +242,6 @@ hr {border-color:rgba(48,133,78,.16)!important;}
 }
 /* SIDEBAR SIGNATURE 4.5 — premium navigation rail */
 [data-testid="stSidebar"] {
-  width:292px!important; min-width:292px!important;
   background:
     radial-gradient(ellipse at 16% 4%,rgba(201,243,106,.20),transparent 27%),
     radial-gradient(ellipse at 92% 38%,rgba(58,178,112,.17),transparent 30%),
@@ -336,33 +335,20 @@ hr {border-color:rgba(48,133,78,.16)!important;}
 [data-testid="stSidebar"] > div:first-child::-webkit-scrollbar-track {background:rgba(255,255,255,.04);border-radius:8px;}
 [data-testid="stSidebar"] > div:first-child::-webkit-scrollbar-thumb {background:rgba(201,243,106,.42);border-radius:8px;}
 @media (max-width:760px) {
- [data-testid="stSidebar"] {width:min(86vw,310px)!important;min-width:min(86vw,310px)!important;}
 }
 @media (prefers-reduced-motion:reduce) {
  *,*::before,*::after {animation-duration:.01ms!important;transition-duration:.01ms!important;}
 }
 
-/* RESPONSIVE CANVAS FIX — let Streamlit control sidebar collapse natively.
-   Earlier CSS forced a fixed sidebar width and could prevent the main canvas
-   from reclaiming the space after the sidebar was closed. */
-[data-testid="stSidebar"] {
-  width:unset!important; min-width:unset!important; max-width:unset!important;
-  flex:initial!important;
-}
-/* Streamlit's main section must be the flexible column in the app shell. */
-[data-testid="stAppViewContainer"] > section.main,
-[data-testid="stAppViewContainer"] > [data-testid="stMain"],
-section.main {
-  flex:1 1 0%!important; width:0!important; min-width:0!important;
-  max-width:none!important;
-}
-[data-testid="stMain"],
-[data-testid="stMainBlockContainer"],
+/* FULL-WIDTH MAIN CANVAS — do not override Streamlit's app-shell flex sizing.
+   Streamlit must own the sidebar open/close width calculation. */
 [data-testid="stMain"] .block-container,
 section.main .block-container,
 .block-container {
-  width:100%!important; max-width:none!important;
-  margin-left:0!important; margin-right:0!important;
+  width:100%!important;
+  max-width:none!important;
+  margin-left:0!important;
+  margin-right:0!important;
   box-sizing:border-box!important;
 }
 @media (min-width:761px) {
