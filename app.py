@@ -18,7 +18,7 @@ st.set_page_config(
     page_title="PT EQUALINDO MAKMUR ALAM SEJAHTERA",
     page_icon="logo.png",
     layout="wide",
-    initial_sidebar_state="expanded"
+    initial_sidebar_state="collapsed"
 )
 
 # =========================================================
@@ -690,33 +690,62 @@ def asset_name(asset_code):
 
 
 # =========================================================
-# SIDEBAR NAVIGATION
+# TOP TOOLBAR NAVIGATION — replaces the left sidebar
 # =========================================================
 
-st.sidebar.markdown("""
-<div style="padding:8px 7px 13px; text-align:center;">
-  <div style="display:inline-block;padding:7px 12px;border:1px solid rgba(201,243,106,.38);border-radius:30px;
-              color:#d7ff9c;font-size:10px;font-weight:800;letter-spacing:2px;margin-bottom:12px;">
-    EMAS · OPERATIONS
-  </div>
-</div>
+# Keep the workspace selector in a single horizontal toolbar.
+st.markdown("""
+<style>
+/* This app uses a top navigation bar instead of the Streamlit sidebar. */
+[data-testid="stSidebar"] {display:none !important; width:0 !important; min-width:0 !important;}
+[data-testid="collapsedControl"] {display:none !important;}
+[data-testid="stMainBlockContainer"] .block-container,
+[data-testid="stMain"] .block-container,
+.block-container {max-width:100% !important; padding-top:.65rem !important;}
+.top-nav-label {
+  display:flex;align-items:center;gap:10px;margin:0 0 7px 2px;
+  color:#52745e;font-size:10px;font-weight:900;letter-spacing:2px;text-transform:uppercase;
+}
+.top-nav-label:before {content:"";width:20px;height:3px;border-radius:5px;background:#79bd68;}
+[data-testid="stRadio"] > label {display:none !important;}
+[data-testid="stRadio"] [role="radiogroup"] {
+  display:flex !important;flex-direction:row !important;flex-wrap:nowrap !important;
+  align-items:center;gap:7px !important;width:100%;overflow-x:auto !important;
+  overflow-y:hidden !important;padding:9px 10px 12px !important;
+  border:1px solid rgba(39,132,78,.16);border-radius:17px;
+  background:linear-gradient(110deg,rgba(255,255,255,.94),rgba(225,246,230,.88));
+  box-shadow:0 8px 24px rgba(24,82,49,.07);scrollbar-width:thin;
+  scrollbar-color:#8cc99a transparent;
+}
+[data-testid="stRadio"] [role="radiogroup"] > label {
+  flex:0 0 auto !important;white-space:nowrap !important;
+  padding:9px 14px !important;margin:0 !important;border-radius:11px !important;
+  border:1px solid transparent !important;background:rgba(23,68,46,.045) !important;
+  transition:all .2s ease;cursor:pointer;
+}
+[data-testid="stRadio"] [role="radiogroup"] > label p {
+  color:#456b53 !important;font-size:12px !important;font-weight:750 !important;
+  white-space:nowrap !important;margin:0 !important;
+}
+[data-testid="stRadio"] [role="radiogroup"] > label:hover {
+  background:rgba(201,243,106,.22) !important;border-color:rgba(39,132,78,.22) !important;
+}
+[data-testid="stRadio"] [role="radiogroup"] > label:has(input:checked) {
+  background:linear-gradient(110deg,#176b45,#279b63) !important;
+  border-color:#176b45 !important;box-shadow:0 5px 13px rgba(23,107,69,.2);
+}
+[data-testid="stRadio"] [role="radiogroup"] > label:has(input:checked) p {color:#fff !important;}
+[data-testid="stRadio"] [role="radiogroup"] input {display:none !important;}
+@media(max-width:760px) {
+  [data-testid="stRadio"] [role="radiogroup"] {gap:5px !important;padding:7px !important;}
+  [data-testid="stRadio"] [role="radiogroup"] > label {padding:8px 11px !important;}
+  [data-testid="stRadio"] [role="radiogroup"] > label p {font-size:11px !important;}
+}
+</style>
+<div class="top-nav-label">WORKSPACE NAVIGATION <span style="font-weight:600;letter-spacing:.5px;opacity:.7">· FIXED PLANT MONITORING</span></div>
 """, unsafe_allow_html=True)
-st.sidebar.image("logo.png", use_container_width=True)
-st.sidebar.markdown(
-    "<div style='text-align:center;margin:10px 0 2px;font-family:Space Grotesk,sans-serif;"
-    "font-size:17px;font-weight:700;letter-spacing:-.4px;color:#ffffff;'>FIXED PLANT</div>"
-    "<div style='text-align:center;color:#c1e8cb;font-size:10px;letter-spacing:2.2px;font-weight:800;'>MONITORING SYSTEM</div>",
-    unsafe_allow_html=True
-)
-st.sidebar.markdown(
-    "<div style='margin:18px 4px 12px;padding:10px 11px;border-radius:10px;"
-    "background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.08);'>"
-    "<div style='font-size:9px;color:#a9d5b4;letter-spacing:1.5px;font-weight:800;'>SYSTEM STATUS</div>"
-    "<div style='margin-top:5px;color:#c9f36a;font-size:12px;font-weight:700;'>● ONLINE / CMMS ACTIVE</div>"
-    "</div>", unsafe_allow_html=True
-)
 
-menu = st.sidebar.radio(
+menu = st.radio(
     "WORKSPACE",
     [
         "Executive Dashboard",
@@ -730,14 +759,10 @@ menu = st.sidebar.radio(
         "Spare Parts & Inventory",
         "AI Maintenance Assistant",
         "Reports & Export"
-    ]
-)
-
-st.sidebar.markdown(
-    "<div style='margin:22px 5px 0;padding-top:13px;border-top:1px solid rgba(255,255,255,.12);'>"
-    "<div style='color:#a9d5b4;font-size:10px;font-weight:700;letter-spacing:1px;'>FIXED PLANT MONITORING</div>"
-    "<div style='color:#8fb49a;font-size:10px;margin-top:4px;'>v4.5 · PT. Equalindo Makmur Alam Sejahtera</div>"
-    "</div>", unsafe_allow_html=True
+    ],
+    horizontal=True,
+    label_visibility="collapsed",
+    key="top_workspace_navigation"
 )
 
 
