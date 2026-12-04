@@ -1,369 +1,129 @@
-import base64
-from pathlib import Path
-from datetime import date, datetime, time, timedelta
-
+import streamlit as st
 import pandas as pd
 import plotly.express as px
 import sqlalchemy as sa
 from sqlalchemy import text
-import streamlit as st
+from datetime import date, datetime, time, timedelta
 
 # =========================================================
 # CONFIGURATION
 # =========================================================
 
-BASE_DIR = Path(__file__).resolve().parent
-LOGO_PATH = BASE_DIR / "logo.png"
-HEADER_BG_PATH = BASE_DIR / "header_bg.jpg"
-
 st.set_page_config(
     page_title="PT EQUALINDO MAKMUR ALAM SEJAHTERA",
-    page_icon=str(LOGO_PATH) if LOGO_PATH.exists() else "⚙️",
+    page_icon="logo.png",
     layout="wide",
     initial_sidebar_state="expanded"
 )
 
-
-def _img_to_b64(path: Path) -> str:
-    if not path.exists():
-        return ""
-    return base64.b64encode(path.read_bytes()).decode("utf-8")
-
-
-logo_b64 = _img_to_b64(LOGO_PATH)
-bg_b64 = _img_to_b64(HEADER_BG_PATH)
-
-hero_bg_css = (
-    f'linear-gradient(100deg, rgba(7,19,32,.84), rgba(11,48,63,.76)), '
-    f'url("data:image/jpeg;base64,{bg_b64}") center/cover'
-    if bg_b64
-    else "linear-gradient(105deg, #071320 0%, #0c2f3f 100%)"
-)
-
 # =========================================================
-# CUSTOM STYLE — INDUSTRIAL CONTROL ROOM
+# CUSTOM STYLE — BOTANICAL INDUSTRIAL / CREATIVE CONTROL ROOM
 # =========================================================
 
-st.markdown(f"""
+st.markdown("""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap');
-
-:root {{
-    --ink: #0f2233;
-    --navy: #0b1726;
-    --navy-2: #122a3e;
-    --teal: #12b8a6;
-    --teal-dark: #0b877f;
-    --lime: #c6f36b;
-    --muted: #64788b;
-    --paper: #f1f5f8;
-    --surface: #ffffff;
-    --line: #dfe8f0;
-}}
-
-html, body, [class*="css"] {{
-    font-family: 'DM Sans', sans-serif;
-}}
-
-.stApp {{
-    background: var(--paper);
-    color: var(--ink);
-}}
-
-.block-container {{
-    max-width: 1580px;
-    padding-top: 1.25rem;
-    padding-bottom: 2.5rem;
-}}
-
-[data-testid="stHeader"] {{
-    background: transparent;
-}}
-
-[data-testid="stToolbar"] {{
-    right: 1.5rem;
-}}
-
-/* Sidebar */
-[data-testid="stSidebar"] {{
-    background:
-        radial-gradient(circle at 15% 0%, rgba(22, 199, 178, 0.18) 0%, transparent 38%),
-        linear-gradient(168deg, #091422 0%, #0f2639 58%, #0a1928 100%);
-    border-right: 1px solid rgba(255, 255, 255, 0.08);
-}}
-
-[data-testid="stSidebar"] > div:first-child {{
-    padding: 1.1rem 0.9rem 1rem;
-}}
-
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+:root {
+  --forest:#123d2b; --forest2:#1d6242; --leaf:#2da66b; --lime:#c9f36a;
+  --mint:#dff8e8; --paper:#f2fbf4; --ink:#173a2b; --muted:#71877a;
+  --line:rgba(35,104,66,.13); --white:rgba(255,255,255,.88);
+  --shadow:0 16px 42px rgba(24,82,49,.09);
+}
+html, body, [class*="css"] { font-family:'DM Sans',sans-serif; }
+.stApp {
+  color:var(--ink); background-color:#f0faf2;
+  background-image:
+    radial-gradient(ellipse at 5% 0%,rgba(178,241,190,.72),transparent 31%),
+    radial-gradient(ellipse at 96% 13%,rgba(209,250,139,.48),transparent 27%),
+    radial-gradient(ellipse at 65% 92%,rgba(185,235,210,.48),transparent 34%),
+    linear-gradient(132deg,#f5fcf5 0%,#e6f7e9 43%,#f7fcf4 100%);
+  background-attachment:fixed;
+}
+/* subtle technical grid gives the background more depth */
+[data-testid="stMain"] { background-image:linear-gradient(rgba(38,115,70,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(38,115,70,.025) 1px,transparent 1px); background-size:34px 34px; }
+[data-testid="stMain"] .block-container { animation:riseIn .65s cubic-bezier(.2,.75,.25,1) both; }
+@keyframes riseIn { from {opacity:0;transform:translateY(12px)} to {opacity:1;transform:translateY(0)} }
+@keyframes softGlow { 0%,100% {opacity:.55;transform:scale(1)} 50% {opacity:.9;transform:scale(1.04)} }
+.block-container { max-width:1680px; padding-top:1.25rem; padding-bottom:3.2rem; }
+[data-testid="stHeader"] { background:rgba(242,251,244,.68); backdrop-filter:blur(18px); }
+[data-testid="stToolbar"] { right:1.3rem; }
+/* SIDEBAR — deep botanical green with luminous active navigation */
+[data-testid="stSidebar"] {
+  background:radial-gradient(circle at 0% 0%,rgba(201,243,106,.2),transparent 31%),radial-gradient(circle at 100% 78%,rgba(45,166,107,.22),transparent 30%),linear-gradient(165deg,#102e22 0%,#174b32 52%,#0d2b20 100%);
+  border-right:1px solid rgba(255,255,255,.12); box-shadow:8px 0 35px rgba(14,61,37,.08);
+}
+[data-testid="stSidebar"] > div:first-child { padding:1.15rem .85rem 1rem; }
 [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p,
 [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] span,
-[data-testid="stSidebar"] label {{
-    color: #dce8f0 !important;
-}}
-
-[data-testid="stSidebar"] [data-testid="stRadio"] > label {{
-    color: #829eb0 !important;
-    font-size: 0.68rem;
-    font-weight: 800;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-    margin: 0.75rem 0 0.5rem;
-}}
-
-[data-testid="stSidebar"] [role="radiogroup"] {{
-    gap: 0.25rem;
-}}
-
-[data-testid="stSidebar"] [role="radiogroup"] > label {{
-    background: rgba(255, 255, 255, 0.02);
-    border: 1px solid transparent;
-    border-radius: 10px;
-    padding: 0.52rem 0.72rem;
-    transition: all 0.16s ease;
-}}
-
-[data-testid="stSidebar"] [role="radiogroup"] > label:hover {{
-    background: rgba(22, 199, 178, 0.11);
-    border-color: rgba(22, 199, 178, 0.25);
-}}
-
-[data-testid="stSidebar"] [role="radiogroup"] > label:has(input:checked) {{
-    background: linear-gradient(95deg, rgba(22, 199, 178, 0.22), rgba(22, 199, 178, 0.06));
-    border: 1px solid rgba(22, 199, 178, 0.42);
-}}
-
-[data-testid="stSidebar"] [role="radiogroup"] > label p {{
-    font-weight: 600;
-    font-size: 0.87rem;
-}}
-
-[data-testid="stSidebar"] hr {{
-    border-color: rgba(255, 255, 255, 0.12);
-}}
-
-/* Hero Banner */
-.header-banner {{
-    position: relative;
-    overflow: hidden;
-    background: {hero_bg_css};
-    min-height: 196px;
-    border-radius: 20px;
-    padding: 26px 32px;
-    display: flex;
-    align-items: center;
-    gap: 24px;
-    box-shadow: 0 16px 38px rgba(10, 26, 44, 0.14);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-}}
-
-.header-banner::after {{
-    content: "";
-    position: absolute;
-    width: 320px;
-    height: 320px;
-    right: -75px;
-    top: -170px;
-    border: 1px solid rgba(22, 199, 178, 0.26);
-    border-radius: 50%;
-    box-shadow: 0 0 0 28px rgba(22, 199, 178, 0.03), 0 0 0 58px rgba(22, 199, 178, 0.02);
-    pointer-events: none;
-}}
-
-.header-banner img {{
-    width: 108px;
-    height: 108px;
-    object-fit: contain;
-    position: relative;
-    z-index: 1;
-    filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.28));
-}}
-
-.header-text {{
-    position: relative;
-    z-index: 1;
-}}
-
-.header-kicker {{
-    color: var(--lime);
-    font-size: 0.68rem;
-    font-weight: 800;
-    letter-spacing: 0.2em;
-    margin-bottom: 0.45rem;
-}}
-
-.header-text h1 {{
-    color: #ffffff !important;
-    font-family: 'Space Grotesk', sans-serif;
-    font-size: clamp(1.65rem, 2.8vw, 2.35rem);
-    font-weight: 700;
-    letter-spacing: -0.03em;
-    line-height: 1.08;
-    margin: 0;
-}}
-
-.header-text p {{
-    color: #c2d4df;
-    font-size: 0.82rem;
-    letter-spacing: 0.12em;
-    margin: 0.55rem 0 0;
-}}
-
-/* Headings & Cards */
-h1, h2, h3 {{
-    font-family: 'Space Grotesk', sans-serif;
-    letter-spacing: -0.025em;
-    color: #12283c;
-}}
-
-h2 {{
-    font-size: 1.5rem !important;
-    margin-top: 0.4rem !important;
-}}
-
-h3 {{
-    font-size: 1.1rem !important;
-}}
-
-[data-testid="stMetric"] {{
-    background: var(--surface);
-    padding: 16px 18px;
-    border: 1px solid var(--line);
-    border-radius: 14px;
-    box-shadow: 0 4px 16px rgba(18, 40, 60, 0.04);
-}}
-
-[data-testid="stMetricLabel"] {{
-    color: var(--muted) !important;
-    font-size: 0.76rem !important;
-    font-weight: 700 !important;
-}}
-
-[data-testid="stMetricValue"] {{
-    color: #10283b !important;
-    font-family: 'Space Grotesk', sans-serif;
-}}
-
-.kpi {{
-    background: var(--surface);
-    padding: 18px 20px;
-    border-radius: 14px;
-    border: 1px solid var(--line);
-    border-left: 4px solid var(--teal);
-    box-shadow: 0 5px 18px rgba(18, 40, 60, 0.045);
-}}
-
-.kpi-label {{
-    color: var(--muted);
-    font-size: 11.5px;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-}}
-
-.kpi-value {{
-    color: #10283b;
-    font-family: 'Space Grotesk', sans-serif;
-    font-size: 28px;
-    font-weight: 700;
-    margin-top: 4px;
-    line-height: 1.15;
-}}
-
-[data-testid="stExpander"] {{
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: 14px;
-}}
-
-[data-testid="stTabs"] [data-baseweb="tab-list"] {{
-    gap: 0.35rem;
-    border-bottom: 1px solid var(--line);
-}}
-
-[data-testid="stTabs"] button[role="tab"] {{
-    border-radius: 9px 9px 0 0;
-    font-weight: 700;
-    color: #627789;
-}}
-
-[data-testid="stTabs"] button[role="tab"][aria-selected="true"] {{
-    color: var(--teal-dark);
-    border-bottom: 3px solid var(--teal);
-}}
-
-[data-testid="stDataFrame"], [data-testid="stTable"] {{
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    overflow: hidden;
-    background: var(--surface);
-}}
-
-.stTextInput input, .stTextArea textarea, .stNumberInput input, .stDateInput input, .stTimeInput input {{
-    border-radius: 10px !important;
-    background: var(--surface) !important;
-    border-color: #d7e2eb !important;
-}}
-
-[data-baseweb="select"] > div {{
-    border-radius: 10px !important;
-    border-color: #d7e2eb !important;
-    background: var(--surface) !important;
-}}
-
-.stButton > button, .stFormSubmitButton > button, .stDownloadButton > button {{
-    border-radius: 10px;
-    border: 1px solid var(--teal-dark);
-    font-weight: 700;
-    background: linear-gradient(110deg, #0d9488, #14b8a6);
-    color: #ffffff;
-    box-shadow: 0 5px 14px rgba(13, 148, 136, 0.16);
-    transition: transform 0.15s ease, box-shadow 0.15s ease;
-}}
-
-.stButton > button:hover, .stFormSubmitButton > button:hover, .stDownloadButton > button:hover {{
-    transform: translateY(-1px);
-    border-color: var(--teal-dark);
-    color: #ffffff;
-    box-shadow: 0 8px 18px rgba(13, 148, 136, 0.24);
-}}
-
-.stAlert {{
-    border-radius: 12px;
-}}
-
-hr {{
-    border-color: var(--line);
-}}
-
-footer {{
-    visibility: hidden;
-}}
-
-@media (max-width: 760px) {{
-    .block-container {{
-        padding-left: 1rem;
-        padding-right: 1rem;
-    }}
-    .header-banner {{
-        min-height: 150px;
-        padding: 18px;
-        gap: 14px;
-        border-radius: 16px;
-    }}
-    .header-banner img {{
-        width: 72px;
-        height: 72px;
-    }}
-    .header-text p {{
-        font-size: 0.68rem;
-    }}
-}}
+[data-testid="stSidebar"] label { color:#e2f5e8 !important; }
+[data-testid="stSidebar"] [data-testid="stRadio"] > label { color:#9bc8a9 !important;font-size:.65rem;font-weight:800;letter-spacing:.19em;text-transform:uppercase;margin:.8rem 0 .6rem; }
+[data-testid="stSidebar"] [role="radiogroup"] { gap:.38rem; }
+[data-testid="stSidebar"] [role="radiogroup"] > label { position:relative;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.055);border-radius:13px;padding:.62rem .75rem;transition:all .24s ease; }
+[data-testid="stSidebar"] [role="radiogroup"] > label:hover { background:rgba(201,243,106,.12);border-color:rgba(201,243,106,.28);transform:translateX(4px); }
+[data-testid="stSidebar"] [role="radiogroup"] > label:has(input:checked) { background:linear-gradient(105deg,rgba(201,243,106,.24),rgba(45,166,107,.13));border-color:rgba(201,243,106,.48);box-shadow:inset 3px 0 0 var(--lime),0 8px 22px rgba(0,0,0,.16); }
+[data-testid="stSidebar"] [role="radiogroup"] > label p { font-size:.86rem;font-weight:700; }
+[data-testid="stSidebar"] hr { border-color:rgba(255,255,255,.13); }
+/* HERO — cinematic forest gradient with graphic rings */
+.header-banner {
+  position:relative;isolation:isolate;overflow:hidden;min-height:236px;padding:32px 38px;border-radius:28px;
+  display:flex;align-items:center;gap:28px;background-color:#174b32;
+  background-image:linear-gradient(112deg,rgba(10,45,29,.94) 0%,rgba(24,100,61,.83) 57%,rgba(105,174,91,.55) 100%);
+  background-size:cover;background-position:center;border:1px solid rgba(255,255,255,.4);
+  box-shadow:0 24px 58px rgba(21,82,47,.2),inset 0 1px 0 rgba(255,255,255,.18);
+}
+.header-banner:before { content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(7,37,24,.55),transparent 78%); }
+.header-banner:after { content:"";position:absolute;z-index:-1;width:420px;height:420px;right:-76px;top:-245px;border:1px solid rgba(222,255,191,.4);border-radius:50%;box-shadow:0 0 0 22px rgba(222,255,191,.07),0 0 0 52px rgba(222,255,191,.055),0 0 0 86px rgba(222,255,191,.035),0 0 70px rgba(201,243,106,.18);animation:softGlow 8s ease-in-out infinite; }
+.header-banner img { width:122px;height:122px;object-fit:contain;flex:0 0 auto;filter:drop-shadow(0 12px 22px rgba(0,0,0,.3)); }
+.header-text { position:relative;z-index:1; }
+.header-kicker { display:inline-flex;align-items:center;gap:9px;color:#d7ff9c;font-size:.66rem;font-weight:800;letter-spacing:.21em;margin-bottom:.8rem; }
+.header-kicker:before { content:"";width:25px;height:3px;border-radius:9px;background:var(--lime);box-shadow:0 0 14px rgba(201,243,106,.8); }
+.header-text h1 { color:#fff;font-family:'Space Grotesk',sans-serif;font-size:clamp(1.9rem,3.7vw,3rem);font-weight:700;letter-spacing:-.06em;line-height:.99;margin:0;text-shadow:0 5px 24px rgba(0,0,0,.16); }
+.header-text p { color:#d1e9d7;font-size:.72rem;letter-spacing:.17em;font-weight:700;margin:.85rem 0 0; }
+/* headings and type */
+h1,h2,h3 { font-family:'Space Grotesk',sans-serif;color:#17442e;letter-spacing:-.045em; }
+h2 { font-size:1.62rem !important;font-weight:700 !important;margin-top:.8rem !important; }
+h3 { font-size:1.12rem !important;font-weight:700 !important; }
+p,.stCaption { color:#687f70; }
+[data-testid="stMarkdownContainer"] h2 { padding-bottom:.42rem;border-bottom:1px solid rgba(39,132,78,.12); }
+/* KPI — floating glass cards with vivid green edge */
+[data-testid="stMetric"] { background:linear-gradient(145deg,rgba(255,255,255,.96),rgba(231,249,235,.9));padding:18px 20px;border:1px solid rgba(255,255,255,.95);border-radius:20px;box-shadow:var(--shadow),inset 0 1px 0 #fff;backdrop-filter:blur(14px);transition:transform .25s ease,box-shadow .25s ease; }
+[data-testid="stMetricLabel"] { color:#718a78 !important;font-size:.75rem !important;font-weight:800 !important; }
+[data-testid="stMetricValue"] { color:#16442d !important;font-family:'Space Grotesk',sans-serif;font-weight:700; }
+.kpi { position:relative;overflow:hidden;min-height:112px;padding:20px 22px;background:linear-gradient(145deg,rgba(255,255,255,.97),rgba(232,249,235,.93));border:1px solid rgba(255,255,255,.95);border-left:5px solid #55bb78;border-radius:20px;box-shadow:var(--shadow),inset 0 1px 0 #fff;transition:transform .25s ease,box-shadow .25s ease; }
+.kpi:before { content:"";position:absolute;width:120px;height:120px;right:-40px;top:-56px;border-radius:50%;background:radial-gradient(circle,rgba(201,243,106,.38),rgba(201,243,106,0) 70%); }
+.kpi:after { content:"";position:absolute;width:78px;height:78px;right:-25px;bottom:-48px;border:1px solid rgba(45,166,107,.18);border-radius:50%;box-shadow:0 0 0 12px rgba(45,166,107,.035); }
+[data-testid="stMetric"]:hover,.kpi:hover { transform:translateY(-5px);box-shadow:0 22px 45px rgba(24,82,49,.15); }
+.kpi-label { color:#728779;font-size:10px;font-weight:850;letter-spacing:.14em;text-transform:uppercase; }
+.kpi-value { position:relative;z-index:1;color:#17442e;font-family:'Space Grotesk',sans-serif;font-size:31px;line-height:1.2;font-weight:700;margin-top:9px; }
+/* panels, tabs and tables */
+[data-testid="stVerticalBlockBorderWrapper"] { border-radius:18px;border-color:rgba(48,133,78,.15);background:rgba(255,255,255,.48);box-shadow:0 8px 25px rgba(29,91,51,.035); }
+[data-testid="stExpander"] { background:rgba(255,255,255,.78);border:1px solid rgba(48,133,78,.16);border-radius:15px; }
+[data-testid="stTabs"] [data-baseweb="tab-list"] { gap:.42rem;border-bottom:1px solid rgba(48,133,78,.16); }
+[data-testid="stTabs"] button[role="tab"] { border-radius:12px 12px 0 0;font-weight:800;color:#718779;padding:.7rem 1rem;transition:all .2s ease; }
+[data-testid="stTabs"] button[role="tab"]:hover { color:#1d8c55;background:rgba(201,243,106,.13); }
+[data-testid="stTabs"] button[role="tab"][aria-selected="true"] { color:#197348;border-bottom:3px solid #59bc78; }
+[data-testid="stDataFrame"],[data-testid="stTable"] { border:1px solid rgba(48,133,78,.16);border-radius:15px;overflow:hidden;background:rgba(255,255,255,.82); }
+.stTextInput input,.stTextArea textarea,.stNumberInput input,.stDateInput input,.stTimeInput input { border-radius:12px !important;background:rgba(255,255,255,.92) !important;border-color:#d4ead9 !important; }
+[data-baseweb="select"] > div { border-radius:12px !important;border-color:#d4ead9 !important;background:rgba(255,255,255,.94) !important; }
+.stButton > button,.stFormSubmitButton > button,.stDownloadButton > button { border-radius:12px;border:1px solid #278a59;font-weight:800;background:linear-gradient(115deg,#19734a 0%,#35a96b 58%,#79c66b 100%);color:#fff;box-shadow:0 8px 20px rgba(39,139,91,.2);transition:all .24s cubic-bezier(.2,.8,.2,1); }
+.stButton > button:hover,.stFormSubmitButton > button:hover,.stDownloadButton > button:hover { transform:translateY(-2px);border-color:#247d50;color:#fff;box-shadow:0 13px 27px rgba(39,139,91,.29); }
+.stAlert { border-radius:14px; }
+[data-testid="stPlotlyChart"] { background:rgba(255,255,255,.88);border:1px solid rgba(48,133,78,.15);border-radius:20px;padding:10px;box-shadow:0 12px 30px rgba(31,82,54,.06); }
+hr { border-color:rgba(48,133,78,.14); }
+footer { visibility:hidden; }
+@media (max-width:760px) {
+ .block-container { padding-left:1rem;padding-right:1rem; }
+ .header-banner { min-height:155px;padding:19px;gap:14px;border-radius:19px; }
+ .header-banner img { width:70px;height:70px; }
+ .header-text p { font-size:.58rem;letter-spacing:.09em; }
+ .header-kicker { font-size:.53rem;letter-spacing:.1em; }
+ .kpi-value { font-size:25px; }
+}
 </style>
 """, unsafe_allow_html=True)
 
 # =========================================================
-# DATABASE CONNECTION (TIDAK DIUBAH)
+# DATABASE CONNECTION
 # =========================================================
 
 @st.cache_resource
@@ -395,13 +155,16 @@ def read_sql(query, params=None):
 
 
 # =========================================================
-# DATABASE INITIALIZATION (TIDAK DIUBAH)
+# DATABASE INITIALIZATION
+# Safe migration: no DROP TABLE / DELETE
 # =========================================================
 
 def initialize_database():
 
     statements = [
 
+        # Use a dedicated sequence name to avoid collision with an orphaned
+        # plant_master_id_seq left behind by an earlier/partial DB setup.
         """
         CREATE SEQUENCE IF NOT EXISTS plant_master_id_seq_fix
         """,
@@ -601,6 +364,7 @@ def initialize_database():
         for statement in statements:
             conn.execute(text(statement))
 
+        # Default master data: insert only when not already present.
         for plant_name in ["BLC", "CPP"]:
             conn.execute(text("""
                 INSERT INTO plant_master (plant_name)
@@ -655,8 +419,10 @@ def get_asset_codes():
 def calculate_duration(start, finish):
     start_dt = datetime.combine(date.today(), start)
     finish_dt = datetime.combine(date.today(), finish)
+
     if finish_dt < start_dt:
         finish_dt += timedelta(days=1)
+
     return round((finish_dt - start_dt).total_seconds() / 3600, 2)
 
 
@@ -664,7 +430,7 @@ def make_wo_number():
     return "WO-" + datetime.now().strftime("%Y%m%d%H%M%S")
 
 
-def show_kpi(label, value, color="#12b8a6"):
+def show_kpi(label, value, color="#1976d2"):
     st.markdown(f"""
     <div class="kpi" style="border-left-color:{color}">
         <div class="kpi-label">{label}</div>
@@ -673,36 +439,43 @@ def show_kpi(label, value, color="#12b8a6"):
     """, unsafe_allow_html=True)
 
 
+def asset_name(asset_code):
+    if not asset_code:
+        return "-"
+    df = read_sql(
+        "SELECT asset_name FROM assets WHERE asset_code=:code",
+        {"code": asset_code}
+    )
+    if df.empty:
+        return asset_code
+    return df.iloc[0]["asset_name"] or asset_code
+
+
 # =========================================================
 # SIDEBAR NAVIGATION
 # =========================================================
 
 st.sidebar.markdown("""
-<div style="padding:4px 6px 10px; text-align:center;">
-  <div style="display:inline-block;padding:6px 12px;border:1px solid rgba(22,199,178,.36);border-radius:30px;
-              color:#9debe1;font-size:10px;font-weight:800;letter-spacing:2px;margin-bottom:10px;">
+<div style="padding:8px 7px 13px; text-align:center;">
+  <div style="display:inline-block;padding:7px 12px;border:1px solid rgba(22,199,178,.35);border-radius:30px;
+              color:#9debe1;font-size:10px;font-weight:800;letter-spacing:2px;margin-bottom:12px;">
     EMAS · OPERATIONS
   </div>
 </div>
 """, unsafe_allow_html=True)
-
-if LOGO_PATH.exists():
-    st.sidebar.image(str(LOGO_PATH), use_container_width=True)
-
+st.sidebar.image("logo.png", use_container_width=True)
 st.sidebar.markdown(
     "<div style='text-align:center;margin:10px 0 2px;font-family:Space Grotesk,sans-serif;"
-    "font-size:17px;font-weight:700;letter-spacing:-.3px;color:#ffffff;'>FIXED PLANT</div>"
-    "<div style='text-align:center;color:#93b0c0;font-size:10px;letter-spacing:2px;font-weight:700;'>MONITORING SYSTEM</div>",
+    "font-size:17px;font-weight:700;letter-spacing:-.4px;color:#ffffff;'>FIXED PLANT</div>"
+    "<div style='text-align:center;color:#8fa9b8;font-size:10px;letter-spacing:2px;font-weight:700;'>MONITORING SYSTEM</div>",
     unsafe_allow_html=True
 )
-
 st.sidebar.markdown(
-    "<div style='margin:16px 4px 10px;padding:10px 12px;border-radius:10px;"
-    "background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);'>"
-    "<div style='font-size:9px;color:#8aa8b8;letter-spacing:1.5px;font-weight:800;'>SYSTEM STATUS</div>"
-    "<div style='margin-top:4px;color:#c6f36b;font-size:12px;font-weight:700;'>● ONLINE / CMMS ACTIVE</div>"
-    "</div>",
-    unsafe_allow_html=True
+    "<div style='margin:18px 4px 12px;padding:10px 11px;border-radius:10px;"
+    "background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.08);'>"
+    "<div style='font-size:9px;color:#83a2b1;letter-spacing:1.5px;font-weight:800;'>SYSTEM STATUS</div>"
+    "<div style='margin-top:5px;color:#c6f36b;font-size:12px;font-weight:700;'>● ONLINE / CMMS ACTIVE</div>"
+    "</div>", unsafe_allow_html=True
 )
 
 menu = st.sidebar.radio(
@@ -723,30 +496,37 @@ menu = st.sidebar.radio(
 )
 
 st.sidebar.markdown(
-    "<div style='margin:20px 5px 0;padding-top:12px;border-top:1px solid rgba(255,255,255,.12);'>"
-    "<div style='color:#92acb9;font-size:10px;font-weight:700;letter-spacing:1px;'>FIXED PLANT MONITORING</div>"
-    "<div style='color:#6b8899;font-size:10px;margin-top:3px;'>v4.0 · PT. Equalindo Makmur Alam Sejahtera</div>"
-    "</div>",
-    unsafe_allow_html=True
+    "<div style='margin:22px 5px 0;padding-top:13px;border-top:1px solid rgba(255,255,255,.12);'>"
+    "<div style='color:#86a0af;font-size:10px;font-weight:700;letter-spacing:1px;'>FIXED PLANT MONITORING</div>"
+    "<div style='color:#607d8e;font-size:10px;margin-top:4px;'>v4.3 · PT. Equalindo Makmur Alam Sejahtera</div>"
+    "</div>", unsafe_allow_html=True
 )
 
-# =========================================================
-# HERO HEADER
-# =========================================================
 
-logo_html = (
-    f'<img src="data:image/png;base64,{logo_b64}" alt="EMAS logo">'
-    if logo_b64
-    else ""
-)
+# =========================================================
+# ================= HERO HEADER =================
+import base64
+
+with open("logo.png", "rb") as f:
+    logo_base64 = base64.b64encode(f.read()).decode()
+
+with open("header_bg.jpg", "rb") as f:
+    bg_base64 = base64.b64encode(f.read()).decode()
 
 st.markdown(f"""
+<style>
+.header-banner {{
+    background-image: linear-gradient(100deg, rgba(7,19,32,.94), rgba(9,45,58,.78)),
+                      url("data:image/jpeg;base64,{bg_base64}");
+    background-size: cover; background-position: center;
+}}
+</style>
 <div class="header-banner">
-    {logo_html}
+    <img src="data:image/png;base64,{logo_base64}" alt="EMAS logo">
     <div class="header-text">
-        <div class="header-kicker">MAINTENANCE INTELLIGENCE PLATFORM · v4.0</div>
+        <div class="header-kicker">BOTANICAL INDUSTRIAL CONTROL ROOM · v4.3</div>
         <h1>FIXED PLANT<br>MONITORING</h1>
-        <p>CRUSHING PLANT &nbsp;/&nbsp; BARGE LOADING CONVEYOR</p>
+        <p>CRUSHING PLANT &nbsp; / &nbsp; BARGE LOADING CONVEYOR</p>
     </div>
 </div>
 """, unsafe_allow_html=True)
@@ -758,57 +538,105 @@ st.write("")
 # =========================================================
 
 if menu == "Executive Dashboard":
+
     st.markdown("## 📊 Executive Dashboard")
 
-    activities = read_sql("SELECT * FROM maintenance_activities ORDER BY event_date DESC")
+    activities = read_sql("""
+        SELECT * FROM maintenance_activities
+        ORDER BY event_date DESC
+    """)
+
     assets = get_assets()
+
     wo = read_sql("SELECT * FROM work_orders")
     pm = read_sql("SELECT * FROM pm_plans")
     parts = read_sql("SELECT * FROM spare_parts")
 
     total_assets = len(assets)
-    total_bd = int((activities["category"].astype(str).str.upper() == "BD").sum()) if not activities.empty else 0
-    total_wt = int((activities["category"].astype(str).str.upper() == "WT").sum()) if not activities.empty else 0
-    total_wo_open = (
-        int(wo["status"].astype(str).str.lower().isin(["open", "in progress", "pending"]).sum())
-        if not wo.empty else 0
-    )
+    total_bd = 0
+    total_wt = 0
+    total_wo_open = 0
     total_pm_due = 0
+    low_stock = 0
+
+    if not activities.empty:
+        category = activities["category"].astype(str).str.upper()
+        total_bd = int((category == "BD").sum())
+        total_wt = int((category == "WT").sum())
+
+    if not wo.empty:
+        total_wo_open = int(
+            wo["status"].astype(str).str.lower().isin(
+                ["open", "in progress", "pending"]
+            ).sum()
+        )
+
     if not pm.empty:
-        today_ts = pd.Timestamp(date.today())
-        due_col = pd.to_datetime(pm["next_due"], errors="coerce")
-        total_pm_due = int(((due_col <= today_ts) & (pm["status"].astype(str).str.lower() == "active")).sum())
-    low_stock = int((parts["stock"] <= parts["min_stock"]).sum()) if not parts.empty else 0
+        today = pd.Timestamp(date.today())
+        pm["next_due"] = pd.to_datetime(pm["next_due"], errors="coerce")
+        total_pm_due = int(
+            ((pm["next_due"] <= today) &
+             (pm["status"].astype(str).str.lower() == "active")).sum()
+        )
 
-    row1 = st.columns(3)
-    with row1[0]:
-        show_kpi("TOTAL ASSETS", total_assets, "#12b8a6")
-    with row1[1]:
-        show_kpi("BREAKDOWN (BD)", total_bd, "#ef4444")
-    with row1[2]:
-        show_kpi("WORK TIME (WT)", total_wt, "#0284c7")
+    if not parts.empty:
+        low_stock = int((parts["stock"] <= parts["min_stock"]).sum())
 
-    st.write("")
-    row2 = st.columns(3)
-    with row2[0]:
-        show_kpi("OPEN WORK ORDERS", total_wo_open, "#f59e0b")
-    with row2[1]:
-        show_kpi("PM DUE", total_pm_due, "#8b5cf6")
-    with row2[2]:
-        show_kpi("LOW STOCK ITEMS", low_stock, "#ec4899")
+    c1, c2, c3 = st.columns(3)
+    c1.markdown(
+        f'<div class="kpi"><div class="kpi-label">TOTAL ASSETS</div>'
+        f'<div class="kpi-value">{total_assets}</div></div>',
+        unsafe_allow_html=True
+    )
+    c2.markdown(
+        f'<div class="kpi"><div class="kpi-label">BREAKDOWN (BD)</div>'
+        f'<div class="kpi-value">{total_bd}</div></div>',
+        unsafe_allow_html=True
+    )
+    c3.markdown(
+        f'<div class="kpi"><div class="kpi-label">WORK TIME (WT)</div>'
+        f'<div class="kpi-value">{total_wt}</div></div>',
+        unsafe_allow_html=True
+    )
+
+    c4, c5, c6 = st.columns(3)
+    c4.markdown(
+        f'<div class="kpi"><div class="kpi-label">OPEN WORK ORDERS</div>'
+        f'<div class="kpi-value">{total_wo_open}</div></div>',
+        unsafe_allow_html=True
+    )
+    c5.markdown(
+        f'<div class="kpi"><div class="kpi-label">PM DUE</div>'
+        f'<div class="kpi-value">{total_pm_due}</div></div>',
+        unsafe_allow_html=True
+    )
+    c6.markdown(
+        f'<div class="kpi"><div class="kpi-label">LOW STOCK ITEMS</div>'
+        f'<div class="kpi-value">{low_stock}</div></div>',
+        unsafe_allow_html=True
+    )
 
     st.divider()
+
     left, right = st.columns(2)
 
     with left:
         st.markdown("### BD vs WT")
         if not activities.empty and "category" in activities:
             chart_df = (
-                activities["category"].astype(str).str.upper()
-                .value_counts().rename_axis("Category").reset_index(name="Total")
+                activities["category"]
+                .astype(str).str.upper()
+                .value_counts()
+                .rename_axis("Category")
+                .reset_index(name="Total")
             )
-            fig = px.pie(chart_df, names="Category", values="Total", hole=0.45, title="Maintenance Activity Distribution")
-            fig.update_layout(paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)")
+            fig = px.pie(
+                chart_df,
+                names="Category",
+                values="Total",
+                hole=0.45,
+                title="Maintenance Activity Distribution"
+            )
             st.plotly_chart(fig, use_container_width=True)
         else:
             st.info("Belum ada data activity.")
@@ -816,11 +644,22 @@ if menu == "Executive Dashboard":
     with right:
         st.markdown("### Breakdown per Plant")
         if not activities.empty:
-            bd_df = activities[activities["category"].astype(str).str.upper() == "BD"]
+            bd_df = activities[
+                activities["category"].astype(str).str.upper() == "BD"
+            ]
             if not bd_df.empty:
-                plant_df = bd_df.groupby("plant").size().reset_index(name="Total BD")
-                fig = px.bar(plant_df, x="plant", y="Total BD", color="plant", title="Breakdown berdasarkan Plant")
-                fig.update_layout(paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)")
+                plant_df = (
+                    bd_df.groupby("plant")
+                    .size()
+                    .reset_index(name="Total BD")
+                )
+                fig = px.bar(
+                    plant_df,
+                    x="plant",
+                    y="Total BD",
+                    color="plant",
+                    title="Breakdown berdasarkan Plant"
+                )
                 st.plotly_chart(fig, use_container_width=True)
             else:
                 st.info("Belum ada data BD.")
@@ -833,13 +672,15 @@ if menu == "Executive Dashboard":
     else:
         st.info("Belum ada aktivitas maintenance.")
 
+
 # =========================================================
 # 2. PLANT / UNIT / EQUIPMENT CONFIGURATION
 # =========================================================
 
 elif menu == "Plant Configuration":
+
     st.markdown("## 🏭 Plant & Equipment Configuration")
-    st.caption("Kelola master Plant, Unit, dan Equipment untuk pilihan dropdown operasional.")
+    st.caption("Kelola master Plant, Unit, dan Equipment. Data ini menjadi pilihan dropdown Maintenance Activity Log.")
 
     tab_plant, tab_unit, tab_equipment, tab_database = st.tabs([
         "Plant", "Unit", "Equipment", "Database"
@@ -850,17 +691,16 @@ elif menu == "Plant Configuration":
         with st.form("master_plant_form"):
             new_plant = st.text_input("Nama Plant", placeholder="Contoh: CPP atau BLC")
             save_plant = st.form_submit_button("Simpan Plant", use_container_width=True)
-        if save_plant and new_plant.strip():
-            try:
-                run_sql(
-                    "INSERT INTO plant_master (plant_name) VALUES (:name) ON CONFLICT (plant_name) DO NOTHING",
-                    {"name": new_plant.strip().upper()}
-                )
-                st.success("Plant berhasil disimpan / sudah terdaftar.")
-                st.rerun()
-            except Exception as e:
-                st.error(f"Gagal menyimpan plant: {e}")
-        st.dataframe(read_sql("SELECT id, plant_name, active FROM plant_master ORDER BY plant_name"), use_container_width=True)
+        if save_plant:
+            if new_plant.strip():
+                try:
+                    run_sql("INSERT INTO plant_master (plant_name) VALUES (:name) ON CONFLICT (plant_name) DO NOTHING", {"name": new_plant.strip().upper()})
+                    st.success("Plant berhasil disimpan / sudah terdaftar.")
+                    st.rerun()
+                except Exception as e:
+                    st.error(f"Gagal menyimpan plant: {e}")
+        plant_df = read_sql("SELECT id, plant_name, active FROM plant_master ORDER BY plant_name")
+        st.dataframe(plant_df, use_container_width=True)
 
     with tab_unit:
         plants = read_sql("SELECT id, plant_name FROM plant_master WHERE active=TRUE ORDER BY plant_name")
@@ -872,20 +712,16 @@ elif menu == "Plant Configuration":
                 chosen_plant = st.selectbox("Plant", list(plant_map.keys()))
                 new_unit = st.text_input("Nama Unit", placeholder="Contoh: BLC 01 atau CPP BANGLADESH")
                 save_unit = st.form_submit_button("Simpan Unit", use_container_width=True)
-            if save_unit and new_unit.strip():
-                try:
-                    run_sql(
-                        "INSERT INTO unit_master (plant_id, unit_name) VALUES (:pid, :name) ON CONFLICT (plant_id, unit_name) DO NOTHING",
-                        {"pid": plant_map[chosen_plant], "name": new_unit.strip().upper()}
-                    )
-                    st.success("Unit berhasil disimpan / sudah terdaftar.")
-                    st.rerun()
-                except Exception as e:
-                    st.error(f"Gagal menyimpan unit: {e}")
-        st.dataframe(
-            read_sql("SELECT p.plant_name, u.unit_name, u.active FROM unit_master u JOIN plant_master p ON p.id=u.plant_id ORDER BY p.plant_name, u.unit_name"),
-            use_container_width=True
-        )
+            if save_unit:
+                if new_unit.strip():
+                    try:
+                        run_sql("INSERT INTO unit_master (plant_id, unit_name) VALUES (:pid, :name) ON CONFLICT (plant_id, unit_name) DO NOTHING", {"pid": plant_map[chosen_plant], "name": new_unit.strip().upper()})
+                        st.success("Unit berhasil disimpan / sudah terdaftar.")
+                        st.rerun()
+                    except Exception as e:
+                        st.error(f"Gagal menyimpan unit: {e}")
+        unit_df = read_sql("SELECT p.plant_name, u.unit_name, u.active FROM unit_master u JOIN plant_master p ON p.id=u.plant_id ORDER BY p.plant_name, u.unit_name")
+        st.dataframe(unit_df, use_container_width=True)
 
     with tab_equipment:
         units = read_sql("SELECT u.id, p.plant_name, u.unit_name FROM unit_master u JOIN plant_master p ON p.id=u.plant_id WHERE u.active=TRUE AND p.active=TRUE ORDER BY p.plant_name, u.unit_name")
@@ -902,450 +738,1664 @@ elif menu == "Plant Configuration":
             if save_equipment:
                 if equipment_code.strip() and equipment_name.strip():
                     try:
-                        run_sql(
-                            "INSERT INTO equipment_master (unit_id, equipment_code, equipment_name) VALUES (:uid, :code, :name) "
-                            "ON CONFLICT (equipment_code) DO UPDATE SET unit_id=EXCLUDED.unit_id, equipment_name=EXCLUDED.equipment_name, active=TRUE",
-                            {"uid": unit_map[chosen_unit], "code": equipment_code.strip().upper(), "name": equipment_name.strip()}
-                        )
+                        run_sql("INSERT INTO equipment_master (unit_id, equipment_code, equipment_name) VALUES (:uid, :code, :name) ON CONFLICT (equipment_code) DO UPDATE SET unit_id=EXCLUDED.unit_id, equipment_name=EXCLUDED.equipment_name, active=TRUE", {"uid": unit_map[chosen_unit], "code": equipment_code.strip().upper(), "name": equipment_name.strip()})
                         st.success("Equipment berhasil disimpan.")
                         st.rerun()
                     except Exception as e:
                         st.error(f"Gagal menyimpan equipment: {e}")
                 else:
                     st.error("Equipment Code dan Equipment Name wajib diisi.")
-        st.dataframe(
-            read_sql("SELECT p.plant_name, u.unit_name, e.equipment_code, e.equipment_name, e.active FROM equipment_master e JOIN unit_master u ON u.id=e.unit_id JOIN plant_master p ON p.id=u.plant_id ORDER BY p.plant_name, u.unit_name, e.equipment_code"),
-            use_container_width=True
-        )
+        equipment_df = read_sql("SELECT p.plant_name, u.unit_name, e.equipment_code, e.equipment_name, e.active FROM equipment_master e JOIN unit_master u ON u.id=e.unit_id JOIN plant_master p ON p.id=u.plant_id ORDER BY p.plant_name, u.unit_name, e.equipment_code")
+        st.dataframe(equipment_df, use_container_width=True)
 
     with tab_database:
         st.markdown("### Ringkasan Master Data")
-        m_cols = st.columns(3)
-        for idx, (label, query) in enumerate([
+        for label, query in [
             ("Total Plant", "SELECT COUNT(*) AS n FROM plant_master WHERE active=TRUE"),
             ("Total Unit", "SELECT COUNT(*) AS n FROM unit_master WHERE active=TRUE"),
             ("Total Equipment", "SELECT COUNT(*) AS n FROM equipment_master WHERE active=TRUE AND unit_id IS NOT NULL")
-        ]):
-            with m_cols[idx]:
-                show_kpi(label, int(read_sql(query).iloc[0]["n"]))
-        st.write("")
-        st.info("Struktur master data: Plant → Unit → Equipment. Data lama aman dan tidak dihapus.")
+        ]:
+            st.metric(label, int(read_sql(query).iloc[0]["n"]))
+        st.info("Struktur master data: Plant → Unit → Equipment. Equipment lama yang sebelumnya terdaftar melalui Section akan dipindahkan relasinya ke Unit secara otomatis saat aplikasi dijalankan. Data historis tidak dihapus.")
+
 
 # =========================================================
 # 3. ASSET REGISTER
 # =========================================================
 
 elif menu == "Asset Register":
+
     st.markdown("## 🏭 Asset Register")
 
     with st.expander("➕ Tambah Asset Baru", expanded=True):
+
         with st.form("asset_form"):
+
             c1, c2 = st.columns(2)
+
             asset_code = c1.text_input("Asset Code *")
             asset_name_input = c2.text_input("Asset Name *")
 
             c3, c4 = st.columns(2)
-            plant = c3.selectbox("Plant", ["CPP", "BLC", "Crushing Plant", "Conveyor Plant", "Other"])
+
+            plant = c3.selectbox(
+                "Plant",
+                ["CPP", "BLC", "Crushing Plant", "Conveyor Plant", "Other"]
+            )
+
             location = c4.text_input("Location")
 
             c5, c6 = st.columns(2)
-            criticality = c5.selectbox("Criticality", ["Critical", "High", "Medium", "Low"])
-            status = c6.selectbox("Status", ["Active", "Standby", "Under Repair", "Retired"])
+
+            criticality = c5.selectbox(
+                "Criticality",
+                ["Critical", "High", "Medium", "Low"]
+            )
+
+            status = c6.selectbox(
+                "Status",
+                ["Active", "Standby", "Under Repair", "Retired"]
+            )
 
             c7, c8 = st.columns(2)
+
             manufacturer = c7.text_input("Manufacturer")
             model = c8.text_input("Model")
 
-            installation_date = st.date_input("Installation Date", value=None)
-            save_asset = st.form_submit_button("💾 Save Asset", use_container_width=True)
+            installation_date = st.date_input(
+                "Installation Date",
+                value=None
+            )
 
-        if save_asset:
-            if not asset_code.strip() or not asset_name_input.strip():
-                st.error("Asset Code dan Asset Name wajib diisi.")
-            else:
-                try:
-                    run_sql("""
-                        INSERT INTO assets (
-                            asset_code, asset_name, plant, location,
-                            criticality, manufacturer, model,
-                            installation_date, status
-                        )
-                        VALUES (
-                            :code, :name, :plant, :location,
-                            :criticality, :manufacturer, :model,
-                            :installation_date, :status
-                        )
-                        ON CONFLICT (asset_code) DO UPDATE SET
-                            asset_name = EXCLUDED.asset_name,
-                            plant = EXCLUDED.plant,
-                            location = EXCLUDED.location,
-                            criticality = EXCLUDED.criticality,
-                            manufacturer = EXCLUDED.manufacturer,
-                            model = EXCLUDED.model,
-                            installation_date = EXCLUDED.installation_date,
-                            status = EXCLUDED.status
-                    """, {
-                        "code": asset_code.strip().upper(),
-                        "name": asset_name_input.strip(),
-                        "plant": plant,
-                        "location": location.strip(),
-                        "criticality": criticality,
-                        "manufacturer": manufacturer.strip(),
-                        "model": model.strip(),
-                        "installation_date": installation_date,
-                        "status": status
-                    })
-                    st.success("Asset berhasil disimpan.")
-                    st.rerun()
-                except Exception as e:
-                    st.error(f"Gagal menyimpan asset: {e}")
+            save_asset = st.form_submit_button(
+                "💾 Save Asset",
+                use_container_width=True
+            )
 
-    st.markdown("### Daftar Asset Terdaftar")
-    assets_df = get_assets()
-    if not assets_df.empty:
-        st.dataframe(assets_df, use_container_width=True)
+            if save_asset:
+                if not asset_code.strip() or not asset_name_input.strip():
+                    st.error("Asset Code dan Asset Name wajib diisi.")
+                else:
+                    try:
+                        run_sql("""
+                            INSERT INTO assets (
+                                asset_code, asset_name, plant, location,
+                                criticality, manufacturer, model,
+                                installation_date, status
+                            )
+                            VALUES (
+                                :code, :name, :plant, :location,
+                                :criticality, :manufacturer, :model,
+                                :installation_date, :status
+                            )
+                            ON CONFLICT (asset_code) DO UPDATE SET
+                                asset_name = EXCLUDED.asset_name,
+                                plant = EXCLUDED.plant,
+                                location = EXCLUDED.location,
+                                criticality = EXCLUDED.criticality,
+                                manufacturer = EXCLUDED.manufacturer,
+                                model = EXCLUDED.model,
+                                installation_date = EXCLUDED.installation_date,
+                                status = EXCLUDED.status
+                        """, {
+                            "code": asset_code.strip(),
+                            "name": asset_name_input.strip(),
+                            "plant": plant,
+                            "location": location,
+                            "criticality": criticality,
+                            "manufacturer": manufacturer,
+                            "model": model,
+                            "installation_date": installation_date,
+                            "status": status
+                        })
+                        st.success("Asset berhasil disimpan.")
+                        st.rerun()
+                    except Exception as e:
+                        st.error(f"Gagal menyimpan asset: {e}")
+
+    st.markdown("### Asset Database")
+    assets = get_assets()
+
+    if not assets.empty:
+        st.dataframe(assets, use_container_width=True)
+
+        st.download_button(
+            "⬇️ Download Asset Register CSV",
+            assets.to_csv(index=False).encode("utf-8-sig"),
+            "asset_register.csv",
+            "text/csv"
+        )
     else:
-        st.info("Belum ada asset terdaftar.")
+        st.info("Belum ada asset. Tambahkan asset terlebih dahulu.")
+
 
 # =========================================================
-# 4. MAINTENANCE ACTIVITY LOG
+# 3. MAINTENANCE ACTIVITY LOG
 # =========================================================
 
 elif menu == "Maintenance Activity Log":
-    st.markdown("## 🛠️ Maintenance Activity Log")
 
-    plants_df = read_sql("SELECT id, plant_name FROM plant_master WHERE active=TRUE ORDER BY plant_name")
-    plant_options = plants_df["plant_name"].tolist() if not plants_df.empty else ["CPP", "BLC"]
-    selected_plant = st.selectbox("Pilih Plant", plant_options)
+    st.markdown("## 🔧 Maintenance Activity Log")
 
-    units_df = read_sql("""
-        SELECT u.id, u.unit_name
-        FROM unit_master u
-        JOIN plant_master p ON p.id = u.plant_id
-        WHERE p.plant_name = :plant AND u.active = TRUE
-        ORDER BY u.unit_name
-    """, {"plant": selected_plant})
-    unit_options = units_df["unit_name"].tolist() if not units_df.empty else ["-"]
-    selected_unit = st.selectbox("Pilih Unit", unit_options)
+    plants = read_sql("SELECT id, plant_name FROM plant_master WHERE active=TRUE ORDER BY plant_name")
 
-    eq_df = read_sql("""
-        SELECT e.equipment_code, e.equipment_name
-        FROM equipment_master e
-        JOIN unit_master u ON u.id = e.unit_id
-        JOIN plant_master p ON p.id = u.plant_id
-        WHERE p.plant_name = :plant AND u.unit_name = :unit AND e.active = TRUE
-        ORDER BY e.equipment_code
-    """, {"plant": selected_plant, "unit": selected_unit})
+    if plants.empty:
+        st.warning("Belum ada master plant. Buka menu Plant Configuration untuk menyiapkan data.")
+    else:
+        plant_map = dict(zip(plants["plant_name"], plants["id"]))
+        selected_plant = st.selectbox("Plant", list(plant_map.keys()), key="activity_plant")
 
-    eq_choices = [f"{r.equipment_code} - {r.equipment_name}" for r in eq_df.itertuples()]
-    asset_codes = get_asset_codes()
-    all_choices = eq_choices + [c for c in asset_codes if not any(c == x.split(" - ")[0] for x in eq_choices)]
+        units = read_sql("SELECT id, unit_name FROM unit_master WHERE plant_id=:pid AND active=TRUE ORDER BY unit_name", {"pid": plant_map[selected_plant]})
+        if units.empty:
+            st.warning("Belum ada unit untuk plant ini. Tambahkan melalui Plant Configuration.")
+        else:
+            unit_map = dict(zip(units["unit_name"], units["id"]))
+            selected_unit = st.selectbox("Unit", list(unit_map.keys()), key="activity_unit")
 
-    with st.form("activity_form"):
-        c1, c2, c3 = st.columns(3)
-        event_date = c1.date_input("Tanggal Kejadian", value=date.today())
-        category = c2.selectbox("Kategori", ["BD", "WT", "PM", "CM"])
-        technician = c3.text_input("Teknisi / PIC")
+            equipment = read_sql("SELECT equipment_code, equipment_name FROM equipment_master WHERE unit_id=:uid AND active=TRUE ORDER BY equipment_code", {"uid": unit_map[selected_unit]})
+            if equipment.empty:
+                st.warning("Belum ada equipment pada unit ini. Tambahkan melalui Plant Configuration.")
+            else:
+                equipment_labels = [f"{r.equipment_code} | {r.equipment_name}" for r in equipment.itertuples()]
+                equipment_map = dict(zip(equipment_labels, equipment["equipment_code"]))
 
-        c4, c5 = st.columns(2)
-        chosen_eq = c4.selectbox("Equipment / Asset", ["-- Manual --"] + all_choices)
-        manual_code = c5.text_input("Kode Asset Manual (jika tidak ada di daftar)")
+                with st.form("activity_form"):
+                    c1, c2 = st.columns(2)
+                    event_date = c1.date_input("Tanggal Activity", date.today())
+                    selected_equipment = c2.selectbox("Equipment", equipment_labels)
 
-        c6, c7 = st.columns(2)
-        start_time = c6.time_input("Jam Mulai", value=time(7, 0))
-        finish_time = c7.time_input("Jam Selesai", value=time(8, 0))
+                    category = st.selectbox(
+                        "Category", ["BD", "WT"],
+                        help="BD = Breakdown. WT = pekerjaan dalam maintenance window."
+                    )
+                    issue = st.text_input("Issue / Problem")
+                    failure_mode = st.text_input("Failure Mode")
+                    action = st.text_area("Maintenance Action")
 
-        issue = st.text_input("Issue / Gangguan")
-        failure_mode = st.text_input("Failure Mode")
-        action = st.text_area("Tindakan Perbaikan / Aktivitas")
-        remarks = st.text_area("Remarks / Catatan")
-        submitted = st.form_submit_button("💾 Simpan Activity", use_container_width=True)
+                    c3, c4 = st.columns(2)
+                    start_time = c3.time_input("Start Time", time(7, 0))
+                    finish_time = c4.time_input("Finish Time", time(8, 0))
+                    duration = calculate_duration(start_time, finish_time)
+                    st.info(f"Activity Duration: {duration:.2f} jam")
 
-    if submitted:
-        asset_code_val = manual_code.strip().upper()
-        if chosen_eq != "-- Manual --":
-            asset_code_val = chosen_eq.split(" - ")[0].strip()
+                    technician = st.text_input("Technician / PIC")
+                    downtime_hours = st.number_input(
+                        "Actual Downtime (Hours)", min_value=0.0, step=0.25,
+                        help="Isi jika durasi downtime aktual diketahui. Jangan samakan otomatis dengan activity duration."
+                    )
+                    remarks = st.text_area("Remarks")
 
-        duration = calculate_duration(start_time, finish_time)
-        downtime = duration if category == "BD" else 0.0
+                    save_activity = st.form_submit_button("💾 Save Activity", use_container_width=True)
 
-        try:
-            run_sql("""
-                INSERT INTO maintenance_activities (
-                    event_date, asset_code, location, plant,
-                    unit_name, action, issue, category,
-                    start_time, finish_time, duration_hours,
-                    remarks, failure_mode, downtime_hours, technician
-                )
-                VALUES (
-                    :event_date, :asset_code, :location, :plant,
-                    :unit_name, :action, :issue, :category,
-                    :start_time, :finish_time, :duration_hours,
-                    :remarks, :failure_mode, :downtime_hours, :technician
-                )
-            """, {
-                "event_date": event_date,
-                "asset_code": asset_code_val,
-                "location": selected_unit,
-                "plant": selected_plant,
-                "unit_name": selected_unit,
-                "action": action.strip(),
-                "issue": issue.strip(),
-                "category": category,
-                "start_time": start_time,
-                "finish_time": finish_time,
-                "duration_hours": duration,
-                "remarks": remarks.strip(),
-                "failure_mode": failure_mode.strip(),
-                "downtime_hours": downtime,
-                "technician": technician.strip()
-            })
-            st.success(f"Activity tersimpan (Durasi: {duration} jam).")
-            st.rerun()
-        except Exception as e:
-            st.error(f"Gagal menyimpan activity: {e}")
+                    if save_activity:
+                        if not issue.strip():
+                            st.error("Issue wajib diisi.")
+                        else:
+                            try:
+                                selected_code = equipment_map[selected_equipment]
+                                run_sql("""
+                                    INSERT INTO maintenance_activities (
+                                        event_date, asset_code, location, plant, unit_name,
+                                        action, issue, category, start_time, finish_time, duration_hours,
+                                        remarks, failure_mode, downtime_hours, technician
+                                    ) VALUES (
+                                        :event_date, :asset_code, :location, :plant, :unit_name,
+                                        :action, :issue, :category, :start_time, :finish_time, :duration_hours,
+                                        :remarks, :failure_mode, :downtime_hours, :technician
+                                    )
+                                """, {
+                                    "event_date": event_date,
+                                    "asset_code": selected_code,
+                                    "location": selected_unit,
+                                    "plant": selected_plant,
+                                    "unit_name": selected_unit,
+                                    "action": action,
+                                    "issue": issue,
+                                    "category": category,
+                                    "start_time": start_time,
+                                    "finish_time": finish_time,
+                                    "duration_hours": duration,
+                                    "remarks": remarks,
+                                    "failure_mode": failure_mode,
+                                    "downtime_hours": downtime_hours,
+                                    "technician": technician
+                                })
+                                st.success("Maintenance activity berhasil disimpan.")
+                                st.rerun()
+                            except Exception as e:
+                                st.error(f"Gagal menyimpan activity: {e}")
 
-    st.markdown("### Riwayat Maintenance Activity")
-    st.dataframe(
-        read_sql("SELECT * FROM maintenance_activities ORDER BY event_date DESC, id DESC LIMIT 100"),
-        use_container_width=True
-    )
+    st.divider()
+    st.markdown("### Activity History")
+
+    activities = read_sql("""
+        SELECT * FROM maintenance_activities
+        ORDER BY event_date DESC, id DESC
+    """)
+
+    if not activities.empty:
+        st.dataframe(activities, use_container_width=True)
+
+        st.download_button(
+            "⬇️ Download Activity CSV",
+            activities.to_csv(index=False).encode("utf-8-sig"),
+            "maintenance_activity.csv",
+            "text/csv"
+        )
+    else:
+        st.info("Belum ada activity.")
+
 
 # =========================================================
-# 5–11. MODULES LANJUTAN
+# 4. MAINTENANCE PLANNER
 # =========================================================
 
 elif menu == "Maintenance Planner":
+
     st.markdown("## 📅 Maintenance Planner")
-    act_df = read_sql("SELECT event_date, plant, unit_name, asset_code, category, issue, duration_hours, downtime_hours, technician FROM maintenance_activities ORDER BY event_date DESC")
-    if not act_df.empty:
+
+    wo = read_sql("""
+        SELECT * FROM work_orders
+        ORDER BY due_date ASC
+    """)
+
+    if not wo.empty:
+        wo["due_date"] = pd.to_datetime(wo["due_date"], errors="coerce")
+        today = pd.Timestamp(date.today())
+
+        overdue = wo[
+            (wo["due_date"] < today) &
+            (~wo["status"].astype(str).str.lower().isin(
+                ["completed", "closed"]
+            ))
+        ]
+
+        upcoming = wo[
+            (wo["due_date"] >= today) &
+            (~wo["status"].astype(str).str.lower().isin(
+                ["completed", "closed"]
+            ))
+        ]
+
         c1, c2 = st.columns(2)
-        f_plant = c1.multiselect("Filter Plant", sorted(act_df["plant"].dropna().unique().tolist()))
-        f_cat = c2.multiselect("Filter Kategori", sorted(act_df["category"].dropna().unique().tolist()))
-        filtered = act_df.copy()
-        if f_plant:
-            filtered = filtered[filtered["plant"].isin(f_plant)]
-        if f_cat:
-            filtered = filtered[filtered["category"].isin(f_cat)]
-        st.dataframe(filtered, use_container_width=True)
+        c1.metric("Overdue Work Orders", len(overdue))
+        c2.metric("Upcoming Work Orders", len(upcoming))
+
+        if not wo.empty:
+            fig = px.timeline(
+                wo.dropna(subset=["due_date"]),
+                x_start="created_date",
+                x_end="due_date",
+                y="wo_number",
+                color="priority",
+                hover_data=["asset_code", "status", "assigned_to"],
+                title="Work Order Schedule"
+            )
+            st.plotly_chart(fig, use_container_width=True)
+
+        st.markdown("### Planning List")
+        st.dataframe(wo, use_container_width=True)
     else:
-        st.info("Belum ada data activity.")
+        st.info("Belum ada jadwal. Buat jadwal melalui Work Order Management.")
+
+
+# =========================================================
+# 5. WORK ORDER MANAGEMENT
+# =========================================================
 
 elif menu == "Work Order Management":
-    st.markdown("## 📋 Work Order Management")
+
+    st.markdown("## 📝 Work Order Management")
+
     asset_codes = get_asset_codes()
-    with st.form("wo_form"):
-        c1, c2, c3 = st.columns(3)
-        created_date = c1.date_input("Created Date", value=date.today())
-        due_date = c2.date_input("Due Date", value=date.today() + timedelta(days=3))
-        priority = c3.selectbox("Priority", ["Critical", "High", "Medium", "Low"])
 
-        c4, c5, c6 = st.columns(3)
-        wo_asset = c4.selectbox("Asset Code", [""] + asset_codes)
-        wo_type = c5.selectbox("WO Type", ["Corrective", "Preventive", "Inspection", "Shutdown"])
-        assigned_to = c6.text_input("Assigned To")
+    if not asset_codes:
+        st.warning("Tambahkan asset terlebih dahulu.")
+    else:
 
-        description = st.text_area("Work Order Description")
-        remarks = st.text_input("Remarks")
-        save_wo = st.form_submit_button("Buat Work Order", use_container_width=True)
+        with st.expander("➕ Create New Work Order", expanded=True):
 
-    if save_wo:
-        wo_num = make_wo_number()
-        try:
+            with st.form("wo_form"):
+
+                c1, c2 = st.columns(2)
+
+                wo_number = make_wo_number()
+                st.text_input("WO Number", value=wo_number, disabled=True)
+
+                asset_code = c1.selectbox("Asset", asset_codes)
+
+                wo_type = c2.selectbox(
+                    "WO Type",
+                    ["Corrective", "Preventive", "Inspection", "Improvement"]
+                )
+
+                c3, c4 = st.columns(2)
+
+                created_date = c3.date_input("Created Date", date.today())
+                due_date = c4.date_input(
+                    "Due Date",
+                    date.today() + timedelta(days=1)
+                )
+
+                priority = st.selectbox(
+                    "Priority",
+                    ["Emergency", "High", "Medium", "Low"]
+                )
+
+                description = st.text_area("Work Description")
+                assigned_to = st.text_input("Assigned To / PIC")
+                remarks = st.text_area("Remarks")
+
+                save_wo = st.form_submit_button(
+                    "💾 Create Work Order",
+                    use_container_width=True
+                )
+
+                if save_wo:
+                    if not description.strip():
+                        st.error("Work Description wajib diisi.")
+                    else:
+                        try:
+                            run_sql("""
+                                INSERT INTO work_orders (
+                                    wo_number, created_date, due_date,
+                                    asset_code, wo_type, priority,
+                                    description, assigned_to, status, remarks
+                                )
+                                VALUES (
+                                    :wo_number, :created_date, :due_date,
+                                    :asset_code, :wo_type, :priority,
+                                    :description, :assigned_to, 'Open', :remarks
+                                )
+                            """, {
+                                "wo_number": wo_number,
+                                "created_date": created_date,
+                                "due_date": due_date,
+                                "asset_code": asset_code,
+                                "wo_type": wo_type,
+                                "priority": priority,
+                                "description": description,
+                                "assigned_to": assigned_to,
+                                "remarks": remarks
+                            })
+                            st.success(f"Work Order {wo_number} berhasil dibuat.")
+                            st.rerun()
+                        except Exception as e:
+                            st.error(f"Gagal membuat WO: {e}")
+
+    st.divider()
+    st.markdown("### Work Order List")
+
+    wo = read_sql("SELECT * FROM work_orders ORDER BY created_date DESC")
+
+    if not wo.empty:
+
+        st.dataframe(wo, use_container_width=True)
+
+        wo_options = dict(zip(wo["wo_number"], wo["id"]))
+
+        selected_wo = st.selectbox(
+            "Pilih WO untuk Update Status",
+            list(wo_options.keys())
+        )
+
+        new_status = st.selectbox(
+            "Update Status",
+            ["Open", "In Progress", "On Hold", "Completed", "Closed"]
+        )
+
+        if st.button("Update Work Order Status"):
+            completion = date.today() if new_status in [
+                "Completed", "Closed"
+            ] else None
+
             run_sql("""
-                INSERT INTO work_orders (
-                    wo_number, created_date, due_date, asset_code,
-                    wo_type, priority, description, assigned_to, status, remarks
-                )
-                VALUES (
-                    :wo_number, :created_date, :due_date, :asset_code,
-                    :wo_type, :priority, :description, :assigned_to, 'Open', :remarks
-                )
+                UPDATE work_orders
+                SET status=:status,
+                    completion_date=:completion
+                WHERE id=:id
             """, {
-                "wo_number": wo_num,
-                "created_date": created_date,
-                "due_date": due_date,
-                "asset_code": wo_asset,
-                "wo_type": wo_type,
-                "priority": priority,
-                "description": description.strip(),
-                "assigned_to": assigned_to.strip(),
-                "remarks": remarks.strip()
+                "status": new_status,
+                "completion": completion,
+                "id": wo_options[selected_wo]
             })
-            st.success(f"Work Order {wo_num} berhasil dibuat.")
-            st.rerun()
-        except Exception as e:
-            st.error(f"Gagal membuat Work Order: {e}")
 
-    st.dataframe(read_sql("SELECT * FROM work_orders ORDER BY id DESC"), use_container_width=True)
+            st.success("Status Work Order berhasil diperbarui.")
+            st.rerun()
+
+    else:
+        st.info("Belum ada Work Order.")
+
+
+# =========================================================
+# 6. PREVENTIVE MAINTENANCE
+# =========================================================
 
 elif menu == "Preventive Maintenance":
-    st.markdown("## 🔄 Preventive Maintenance")
+
+    st.markdown("## 🛠️ Preventive Maintenance Management")
+
     asset_codes = get_asset_codes()
-    with st.form("pm_form"):
-        c1, c2, c3 = st.columns(3)
-        pm_code = c1.text_input("PM Code", placeholder="PM-BLC1-001")
-        pm_asset = c2.selectbox("Asset Code", [""] + asset_codes)
-        interval_days = c3.number_input("Interval (Hari)", min_value=1, value=30)
 
-        c4, c5 = st.columns(2)
-        last_done = c4.date_input("Last Done", value=date.today())
-        pic = c5.text_input("PIC")
+    if not asset_codes:
+        st.warning("Tambahkan asset terlebih dahulu.")
+    else:
 
-        task = st.text_area("PM Task")
-        checklist = st.text_area("Checklist")
-        save_pm = st.form_submit_button("Simpan PM Plan", use_container_width=True)
+        with st.expander("➕ Create PM Plan", expanded=True):
 
-    if save_pm and pm_code.strip():
-        next_due = last_done + timedelta(days=int(interval_days))
-        try:
+            with st.form("pm_form"):
+
+                c1, c2 = st.columns(2)
+
+                pm_code = "PM-" + datetime.now().strftime("%Y%m%d%H%M%S")
+                st.text_input("PM Code", value=pm_code, disabled=True)
+
+                asset_code = c1.selectbox("Asset", asset_codes)
+
+                interval_days = c2.number_input(
+                    "Interval (Days)",
+                    min_value=1,
+                    value=30
+                )
+
+                task = st.text_area("PM Task / Inspection Activity")
+                last_done = st.date_input("Last Done Date", date.today())
+
+                next_due = last_done + timedelta(days=int(interval_days))
+
+                st.info(f"Next Due Date: {next_due}")
+
+                pic = st.text_input("PIC / Responsible Person")
+                checklist = st.text_area(
+                    "Checklist",
+                    placeholder="1. Check belt condition\n2. Check roller\n3. Check alignment"
+                )
+
+                save_pm = st.form_submit_button(
+                    "💾 Save PM Plan",
+                    use_container_width=True
+                )
+
+                if save_pm:
+                    if not task.strip():
+                        st.error("PM Task wajib diisi.")
+                    else:
+                        try:
+                            run_sql("""
+                                INSERT INTO pm_plans (
+                                    pm_code, asset_code, task,
+                                    interval_days, last_done, next_due,
+                                    pic, checklist, status
+                                )
+                                VALUES (
+                                    :pm_code, :asset_code, :task,
+                                    :interval_days, :last_done, :next_due,
+                                    :pic, :checklist, 'Active'
+                                )
+                            """, {
+                                "pm_code": pm_code,
+                                "asset_code": asset_code,
+                                "task": task,
+                                "interval_days": int(interval_days),
+                                "last_done": last_done,
+                                "next_due": next_due,
+                                "pic": pic,
+                                "checklist": checklist
+                            })
+
+                            st.success("PM Plan berhasil disimpan.")
+                            st.rerun()
+
+                        except Exception as e:
+                            st.error(f"Gagal menyimpan PM: {e}")
+
+    st.divider()
+    st.markdown("### PM Schedule")
+
+    pm = read_sql("SELECT * FROM pm_plans ORDER BY next_due ASC")
+
+    if not pm.empty:
+
+        pm["next_due"] = pd.to_datetime(pm["next_due"], errors="coerce")
+        today = pd.Timestamp(date.today())
+
+        pm["PM Status"] = pm.apply(
+            lambda row:
+                "OVERDUE" if (
+                    pd.notna(row["next_due"]) and
+                    row["next_due"] < today and
+                    str(row["status"]).lower() == "active"
+                )
+                else "DUE SOON" if (
+                    pd.notna(row["next_due"]) and
+                    row["next_due"].date() <= date.today() + timedelta(days=7) and
+                    str(row["status"]).lower() == "active"
+                )
+                else "SCHEDULED",
+            axis=1
+        )
+
+        st.dataframe(pm, use_container_width=True)
+
+        pm_options = dict(zip(pm["pm_code"], pm["id"]))
+
+        selected_pm = st.selectbox(
+            "Pilih PM yang sudah selesai",
+            list(pm_options.keys())
+        )
+
+        if st.button("✅ Complete PM & Calculate Next Due"):
+            selected = pm[
+                pm["pm_code"] == selected_pm
+            ].iloc[0]
+
+            completed_date = date.today()
+            next_date = completed_date + timedelta(
+                days=int(selected["interval_days"])
+            )
+
             run_sql("""
-                INSERT INTO pm_plans (
-                    pm_code, asset_code, task, interval_days,
-                    last_done, next_due, pic, checklist, status
-                )
-                VALUES (
-                    :pm_code, :asset_code, :task, :interval_days,
-                    :last_done, :next_due, :pic, :checklist, 'Active'
-                )
-                ON CONFLICT (pm_code) DO UPDATE SET
-                    asset_code = EXCLUDED.asset_code,
-                    task = EXCLUDED.task,
-                    interval_days = EXCLUDED.interval_days,
-                    last_done = EXCLUDED.last_done,
-                    next_due = EXCLUDED.next_due,
-                    pic = EXCLUDED.pic,
-                    checklist = EXCLUDED.checklist
+                UPDATE pm_plans
+                SET last_done=:last_done,
+                    next_due=:next_due,
+                    status='Active'
+                WHERE id=:id
             """, {
-                "pm_code": pm_code.strip().upper(),
-                "asset_code": pm_asset,
-                "task": task.strip(),
-                "interval_days": int(interval_days),
-                "last_done": last_done,
-                "next_due": next_due,
-                "pic": pic.strip(),
-                "checklist": checklist.strip()
+                "last_done": completed_date,
+                "next_due": next_date,
+                "id": pm_options[selected_pm]
             })
-            st.success("PM Plan berhasil disimpan.")
-            st.rerun()
-        except Exception as e:
-            st.error(f"Gagal menyimpan PM Plan: {e}")
 
-    st.dataframe(read_sql("SELECT * FROM pm_plans ORDER BY next_due ASC"), use_container_width=True)
+            st.success(f"PM selesai. Jadwal berikutnya: {next_date}")
+            st.rerun()
+
+    else:
+        st.info("Belum ada PM Plan.")
+
+
+# =========================================================
+# 7. RELIABILITY ANALYSIS
+# =========================================================
 
 elif menu == "Reliability Analysis":
-    st.markdown("## 📈 Reliability Analysis (BD & Downtime)")
-    bd_df = read_sql("""
-        SELECT event_date, plant, unit_name, asset_code, issue, failure_mode,
-               COALESCE(downtime_hours, duration_hours, 0) AS downtime_h
+
+    st.markdown("## 📈 Reliability Analysis")
+
+    df = read_sql("""
+        SELECT event_date, asset_code, plant, issue,
+               failure_mode, category, duration_hours,
+               downtime_hours
         FROM maintenance_activities
-        WHERE UPPER(category) = 'BD'
-        ORDER BY event_date DESC
+        ORDER BY event_date
     """)
-    if not bd_df.empty:
-        total_bd_events = len(bd_df)
-        total_dt = float(pd.to_numeric(bd_df["downtime_h"], errors="coerce").fillna(0).sum())
-        mttr = round(total_dt / total_bd_events, 2) if total_bd_events else 0.0
+
+    if df.empty:
+        st.info("Belum ada data untuk reliability analysis.")
+
+    else:
+
+        bd = df[
+            df["category"].astype(str).str.upper() == "BD"
+        ].copy()
 
         c1, c2, c3 = st.columns(3)
-        with c1:
-            show_kpi("TOTAL BREAKDOWN EVENTS", total_bd_events, "#ef4444")
-        with c2:
-            show_kpi("TOTAL DOWNTIME (HRS)", round(total_dt, 2), "#f59e0b")
-        with c3:
-            show_kpi("MTTR (HRS)", mttr, "#0284c7")
 
-        st.write("")
-        by_asset = (
-            bd_df.groupby("asset_code", dropna=False)["downtime_h"]
-            .sum().reset_index().sort_values("downtime_h", ascending=False)
-        )
-        fig = px.bar(by_asset.head(15), x="asset_code", y="downtime_h", title="Top Downtime by Asset Code (Hours)")
-        fig.update_layout(paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)")
-        st.plotly_chart(fig, use_container_width=True)
-        st.dataframe(bd_df, use_container_width=True)
-    else:
-        st.info("Belum ada catatan Breakdown (BD).")
+        c1.metric("Total Breakdown", len(bd))
+
+        total_downtime = pd.to_numeric(
+            bd["downtime_hours"], errors="coerce"
+        ).fillna(0).sum()
+
+        c2.metric("Recorded Downtime", f"{total_downtime:.2f} Hours")
+
+        recorded = pd.to_numeric(
+            bd["downtime_hours"], errors="coerce"
+        ).dropna()
+
+        recorded = recorded[recorded > 0]
+
+        if len(recorded) > 0:
+            mttr = recorded.mean()
+            c3.metric("Average Recorded Downtime / BD", f"{mttr:.2f} Hours")
+        else:
+            mttr = None
+            c3.metric("Average Recorded Downtime / BD", "N/A")
+
+        st.divider()
+
+        st.markdown("### Breakdown by Asset")
+
+        if not bd.empty:
+            asset_bd = (
+                bd.groupby("asset_code")
+                .size()
+                .reset_index(name="Total BD")
+                .sort_values("Total BD", ascending=False)
+            )
+
+            fig = px.bar(
+                asset_bd,
+                x="asset_code",
+                y="Total BD",
+                color="Total BD",
+                title="Breakdown Frequency by Asset"
+            )
+
+            st.plotly_chart(fig, use_container_width=True)
+
+        st.markdown("### Repeated Failure / Issue")
+
+        if not bd.empty:
+            repeated = (
+                bd.groupby(["asset_code", "issue"])
+                .size()
+                .reset_index(name="Frequency")
+                .sort_values("Frequency", ascending=False)
+            )
+
+            st.dataframe(repeated, use_container_width=True)
+
+        st.markdown("### Failure Mode Analysis")
+
+        if not bd.empty and bd["failure_mode"].notna().any():
+            failure_df = (
+                bd.groupby("failure_mode")
+                .size()
+                .reset_index(name="Frequency")
+                .sort_values("Frequency", ascending=False)
+            )
+
+            fig = px.pie(
+                failure_df,
+                names="failure_mode",
+                values="Frequency",
+                hole=0.4,
+                title="Breakdown by Failure Mode"
+            )
+
+            st.plotly_chart(fig, use_container_width=True)
+
+        st.warning("""
+        Catatan Reliability:
+        - MTTR di atas menggunakan downtime_hours yang benar-benar dicatat.
+        - Activity Duration bukan otomatis downtime produksi.
+        - MTBF belum dihitung karena membutuhkan data operating hours / running hours.
+        - Jangan menggunakan selang tanggal antar-BD sebagai MTBF tanpa data jam operasi.
+        """)
+
+# =========================================================
+# 8. SPARE PARTS & INVENTORY
+# =========================================================
 
 elif menu == "Spare Parts & Inventory":
+
     st.markdown("## 📦 Spare Parts & Inventory")
-    with st.form("part_form"):
-        c1, c2, c3 = st.columns(3)
-        part_code = c1.text_input("Part Code")
-        part_name = c2.text_input("Part Name")
-        unit_measure = c3.text_input("Unit (pcs, kg, set)", value="pcs")
+    st.caption("Inventory Management - Barang Masuk, Barang Keluar, dan Monitoring Stok")
 
-        c4, c5, c6 = st.columns(3)
-        stock = c4.number_input("Current Stock", min_value=0.0, step=1.0)
-        min_stock = c5.number_input("Min Stock", min_value=0.0, step=1.0)
-        storage_loc = c6.text_input("Storage Location")
-        save_part = st.form_submit_button("Simpan Spare Part", use_container_width=True)
+    # -----------------------------------------------------
+    # DATABASE MIGRATION - TAMBAH KOLOM SPESIFIKASI
+    # -----------------------------------------------------
+    try:
+        with engine.begin() as conn:
+            conn.execute(text("""
+                ALTER TABLE spare_parts
+                ADD COLUMN IF NOT EXISTS specification TEXT
+            """))
+    except Exception as e:
+        st.error(f"Gagal menyiapkan kolom spesifikasi: {e}")
+        st.stop()
 
-    if save_part and part_code.strip() and part_name.strip():
-        try:
-            run_sql("""
-                INSERT INTO spare_parts (part_code, part_name, unit, stock, min_stock, storage_location)
-                VALUES (:code, :name, :unit, :stock, :min_stock, :loc)
-                ON CONFLICT (part_code) DO UPDATE SET
-                    part_name = EXCLUDED.part_name,
-                    unit = EXCLUDED.unit,
-                    stock = EXCLUDED.stock,
-                    min_stock = EXCLUDED.min_stock,
-                    storage_location = EXCLUDED.storage_location
-            """, {
-                "code": part_code.strip().upper(),
-                "name": part_name.strip(),
-                "unit": unit_measure.strip() or "pcs",
-                "stock": float(stock),
-                "min_stock": float(min_stock),
-                "loc": storage_loc.strip()
+    # -----------------------------------------------------
+    # HELPER: SIMPAN TRANSAKSI STOK
+    # -----------------------------------------------------
+    def save_inventory_transaction(
+        part_code,
+        transaction_type,
+        quantity,
+        transaction_date,
+        reference,
+        remarks
+    ):
+        with engine.begin() as conn:
+
+            # Kunci data stok agar transaksi lebih aman
+            result = conn.execute(text("""
+                SELECT stock
+                FROM spare_parts
+                WHERE part_code = :code
+                FOR UPDATE
+            """), {"code": part_code})
+
+            row = result.fetchone()
+
+            if row is None:
+                raise ValueError("Barang tidak ditemukan.")
+
+            current_stock = float(row[0] or 0)
+
+            if transaction_type == "OUT" and quantity > current_stock:
+                raise ValueError(
+                    f"Stok tidak mencukupi. Stok tersedia: {current_stock}"
+                )
+
+            if transaction_type == "IN":
+                new_stock = current_stock + quantity
+            else:
+                new_stock = current_stock - quantity
+
+            conn.execute(text("""
+                UPDATE spare_parts
+                SET stock = :stock
+                WHERE part_code = :code
+            """), {
+                "stock": new_stock,
+                "code": part_code
             })
-            st.success("Spare part tersimpan.")
-            st.rerun()
-        except Exception as e:
-            st.error(f"Gagal menyimpan spare part: {e}")
 
-    st.dataframe(read_sql("SELECT * FROM spare_parts ORDER BY part_code"), use_container_width=True)
+            conn.execute(text("""
+                INSERT INTO stock_transactions (
+                    transaction_date,
+                    part_code,
+                    transaction_type,
+                    quantity,
+                    reference,
+                    remarks
+                )
+                VALUES (
+                    :date,
+                    :code,
+                    :type,
+                    :quantity,
+                    :reference,
+                    :remarks
+                )
+            """), {
+                "date": transaction_date,
+                "code": part_code,
+                "type": transaction_type,
+                "quantity": quantity,
+                "reference": reference,
+                "remarks": remarks
+            })
+
+        return new_stock
+
+    # -----------------------------------------------------
+    # LOAD DATA INVENTORY
+    # -----------------------------------------------------
+    parts = read_sql("""
+        SELECT
+            part_code,
+            part_name,
+            specification,
+            unit,
+            stock,
+            min_stock
+        FROM spare_parts
+        ORDER BY part_name
+    """)
+
+    # -----------------------------------------------------
+    # KPI INVENTORY
+    # -----------------------------------------------------
+    total_items = len(parts)
+
+    total_stock = (
+        float(parts["stock"].fillna(0).sum())
+        if not parts.empty else 0
+    )
+
+    low_stock = (
+        int((parts["stock"] <= parts["min_stock"]).sum())
+        if not parts.empty else 0
+    )
+
+    k1, k2, k3 = st.columns(3)
+
+    with k1:
+        show_kpi("TOTAL JENIS BARANG", total_items, "#1976d2")
+
+    with k2:
+        show_kpi("TOTAL STOK", f"{total_stock:,.2f}", "#159957")
+
+    with k3:
+        show_kpi("LOW STOCK", low_stock, "#e67e22")
+
+    st.divider()
+
+    # -----------------------------------------------------
+    # TAB BARANG MASUK DAN BARANG KELUAR
+    # -----------------------------------------------------
+    tab_in, tab_out, tab_edit = st.tabs([
+    "📥 BARANG MASUK",
+    "📤 BARANG KELUAR",
+    "✏️ EDIT DATA BARANG"
+        ])
+
+    # =====================================================
+    # TAB 1 - BARANG MASUK
+    # =====================================================
+    with tab_in:
+
+        st.markdown("### 📥 Penerimaan Barang")
+        st.info(
+            "Daftarkan barang baru atau pilih barang yang sudah terdaftar "
+            "untuk menambahkan stok."
+        )
+
+        existing_codes = (
+            parts["part_code"].dropna().astype(str).tolist()
+            if not parts.empty else []
+        )
+
+        # Format pilihan agar pencarian dapat menggunakan nama atau kode
+        part_options = ["➕ TAMBAH BARANG BARU"]
+
+        if not parts.empty:
+            for _, item in parts.iterrows():
+                part_options.append(
+                    f"{item['part_name']} | {item['part_code']}"
+                )
+
+        with st.form("inventory_in_form"):
+
+            selected_item = st.selectbox(
+                "Cari / Pilih Barang",
+                part_options,
+                help="Ketik nama barang atau kode barang untuk mencari."
+            )
+
+            st.divider()
+
+            # -------------------------------------------------
+            # FORM BARANG BARU
+            # -------------------------------------------------
+            if selected_item == "➕ TAMBAH BARANG BARU":
+
+                st.markdown("#### 🆕 Registrasi Barang Baru")
+
+                c1, c2 = st.columns(2)
+
+                new_code = c1.text_input(
+                    "Part Code / Kode Barang",
+                    placeholder="Contoh: BRG-001"
+                )
+
+                new_name = c2.text_input(
+                    "Nama Barang",
+                    placeholder="Contoh: Bearing 22220 EK"
+                )
+
+                new_specification = st.text_area(
+                    "Spesifikasi Barang",
+                    placeholder=(
+                        "Contoh: Spherical Roller Bearing, "
+                        "Type 22220 EK, SKF"
+                    ),
+                    height=90
+                )
+
+                c3, c4 = st.columns(2)
+
+                new_unit = c3.selectbox(
+                    "Satuan",
+                    [
+                        "Pcs",
+                        "Set",
+                        "Unit",
+                        "Meter",
+                        "Roll",
+                        "Liter",
+                        "Kg",
+                        "Box",
+                        "Other"
+                    ]
+                )
+
+                new_min_stock = c4.number_input(
+                    "Minimum Stock",
+                    min_value=0.0,
+                    value=0.0,
+                    step=1.0
+                )
+
+                st.markdown("#### 📦 Data Barang Masuk")
+
+                c5, c6 = st.columns(2)
+
+                new_quantity = c5.number_input(
+                    "Jumlah Barang Masuk",
+                    min_value=0.01,
+                    value=1.0,
+                    step=1.0
+                )
+
+                new_date = c6.date_input(
+                    "Tanggal Barang Masuk",
+                    value=date.today()
+                )
+
+                new_reference = st.text_input(
+                    "Reference / Nomor PO"
+                )
+
+                new_remarks = st.text_area(
+                    "Keterangan Barang Masuk"
+                )
+
+            # -------------------------------------------------
+            # FORM BARANG YANG SUDAH TERDAFTAR
+            # -------------------------------------------------
+            else:
+
+                selected_code = selected_item.split(" | ")[-1]
+
+                selected_data = parts[
+                    parts["part_code"].astype(str) == selected_code
+                ].iloc[0]
+
+                st.markdown("#### Informasi Barang")
+
+                st.write(f"**Nama:** {selected_data['part_name']}")
+                st.write(
+                    f"**Spesifikasi:** "
+                    f"{selected_data['specification'] or '-'}"
+                )
+                st.write(f"**Kode:** {selected_code}")
+                st.write(f"**Stok Saat Ini:** {selected_data['stock']}")
+
+                c1, c2 = st.columns(2)
+
+                in_quantity = c1.number_input(
+                    "Jumlah Barang Masuk",
+                    min_value=0.01,
+                    value=1.0,
+                    step=1.0
+                )
+
+                in_date = c2.date_input(
+                    "Tanggal Barang Masuk",
+                    value=date.today()
+                )
+
+                in_reference = st.text_input(
+                    "Reference / Nomor PO"
+                )
+
+                in_remarks = st.text_area(
+                    "Keterangan Barang Masuk"
+                )
+
+            submit_in = st.form_submit_button(
+                "💾 SIMPAN BARANG MASUK",
+                use_container_width=True
+            )
+
+            if submit_in:
+
+                try:
+
+                    # Barang baru
+                    if selected_item == "➕ TAMBAH BARANG BARU":
+
+                        if not new_code.strip() or not new_name.strip():
+                            st.error(
+                                "Kode barang dan nama barang wajib diisi."
+                            )
+
+                        else:
+
+                            with engine.begin() as conn:
+
+                                # Daftarkan barang baru
+                                conn.execute(text("""
+                                    INSERT INTO spare_parts (
+                                        part_code,
+                                        part_name,
+                                        specification,
+                                        unit,
+                                        stock,
+                                        min_stock
+                                    )
+                                    VALUES (
+                                        :code,
+                                        :name,
+                                        :specification,
+                                        :unit,
+                                        0,
+                                        :min_stock
+                                    )
+                                """), {
+                                    "code": new_code.strip(),
+                                    "name": new_name.strip(),
+                                    "specification": new_specification.strip(),
+                                    "unit": new_unit,
+                                    "min_stock": new_min_stock
+                                })
+
+                                # Catat transaksi barang masuk
+                                conn.execute(text("""
+                                    INSERT INTO stock_transactions (
+                                        transaction_date,
+                                        part_code,
+                                        transaction_type,
+                                        quantity,
+                                        reference,
+                                        remarks
+                                    )
+                                    VALUES (
+                                        :date,
+                                        :code,
+                                        'IN',
+                                        :quantity,
+                                        :reference,
+                                        :remarks
+                                    )
+                                """), {
+                                    "date": new_date,
+                                    "code": new_code.strip(),
+                                    "quantity": new_quantity,
+                                    "reference": new_reference,
+                                    "remarks": new_remarks
+                                })
+
+                                # Update stok awal
+                                conn.execute(text("""
+                                    UPDATE spare_parts
+                                    SET stock = :stock
+                                    WHERE part_code = :code
+                                """), {
+                                    "stock": new_quantity,
+                                    "code": new_code.strip()
+                                })
+
+                            st.success(
+                                f"Barang {new_name} berhasil didaftarkan. "
+                                f"Stok awal: {new_quantity} {new_unit}"
+                            )
+
+                            st.rerun()
+
+                    # Barang yang sudah terdaftar
+                    else:
+
+                        latest_stock = save_inventory_transaction(
+                            selected_code,
+                            "IN",
+                            in_quantity,
+                            in_date,
+                            in_reference,
+                            in_remarks
+                        )
+
+                        st.success(
+                            f"Barang masuk berhasil. "
+                            f"Stok terbaru: {latest_stock}"
+                        )
+
+                        st.rerun()
+
+                except Exception as e:
+                    st.error(f"Gagal menyimpan barang masuk: {e}")
+
+    # =====================================================
+    # TAB 2 - BARANG KELUAR
+    # =====================================================
+    with tab_out:
+
+        st.markdown("### 📤 Pengeluaran Barang")
+        st.info(
+            "Pilih barang yang sudah terdaftar. "
+            "Stok akan berkurang otomatis setelah transaksi disimpan."
+        )
+
+        if not parts.empty:
+
+            out_options = []
+
+            for _, item in parts.iterrows():
+                out_options.append(
+                    f"{item['part_name']} | {item['part_code']}"
+                )
+
+            with st.form("inventory_out_form"):
+
+                selected_out = st.selectbox(
+                    "Cari / Pilih Barang",
+                    out_options,
+                    help="Ketik nama atau kode barang untuk mencari."
+                )
+
+                out_code = selected_out.split(" | ")[-1]
+
+                out_data = parts[
+                    parts["part_code"].astype(str) == out_code
+                ].iloc[0]
+
+                st.divider()
+
+                st.write(f"**Nama Barang:** {out_data['part_name']}")
+                st.write(
+                    f"**Spesifikasi:** {out_data['specification'] or '-'}"
+                )
+                st.write(f"**Kode Barang:** {out_code}")
+                st.write(f"**Stok Tersedia:** {out_data['stock']} {out_data['unit']}")
+
+                c1, c2 = st.columns(2)
+
+                out_quantity = c1.number_input(
+                    "Jumlah Barang Keluar",
+                    min_value=0.01,
+                    value=1.0,
+                    step=1.0
+                )
+
+                out_date = c2.date_input(
+                    "Tanggal Barang Keluar",
+                    value=date.today()
+                )
+
+                out_reference = st.text_input(
+                    "Reference / Nomor WO"
+                )
+
+                out_remarks = st.text_area(
+                    "Keperluan / Keterangan"
+                )
+
+                submit_out = st.form_submit_button(
+                    "💾 SIMPAN BARANG KELUAR",
+                    use_container_width=True
+                )
+
+                if submit_out:
+
+                    try:
+
+                        latest_stock = save_inventory_transaction(
+                            out_code,
+                            "OUT",
+                            out_quantity,
+                            out_date,
+                            out_reference,
+                            out_remarks
+                        )
+
+                        st.success(
+                            f"Barang keluar berhasil. "
+                            f"Sisa stok: {latest_stock}"
+                        )
+
+                        st.rerun()
+
+                    except Exception as e:
+                        st.error(f"Gagal menyimpan barang keluar: {e}")
+
+        else:
+            st.warning(
+                "Belum ada barang terdaftar. "
+                "Silakan daftarkan barang melalui menu Barang Masuk."
+            )
+
+    # =====================================================
+    # INVENTORY LIST
+    # =====================================================
+    st.divider()
+
+    st.markdown("### 📋 Inventory List")
+
+    parts = read_sql("""
+        SELECT
+            part_code,
+            part_name,
+            specification,
+            unit,
+            stock,
+            min_stock
+        FROM spare_parts
+        ORDER BY part_name
+    """)
+
+    if not parts.empty:
+
+        search_inventory = st.text_input(
+            "🔎 Cari Barang di Inventory",
+            placeholder="Ketik nama barang, kode, atau spesifikasi..."
+        )
+
+        if search_inventory.strip():
+
+            keyword = search_inventory.lower()
+
+            filtered_parts = parts[
+                parts.apply(
+                    lambda row: keyword in " ".join([
+                        str(row["part_code"] or ""),
+                        str(row["part_name"] or ""),
+                        str(row["specification"] or "")
+                    ]).lower(),
+                    axis=1
+                )
+            ]
+
+        else:
+            filtered_parts = parts.copy()
+
+        filtered_parts["Status Stok"] = filtered_parts.apply(
+            lambda row: (
+                "LOW STOCK"
+                if float(row["stock"] or 0) <= float(row["min_stock"] or 0)
+                else "NORMAL"
+            ),
+            axis=1
+        )
+
+        st.dataframe(
+            filtered_parts,
+            use_container_width=True,
+            hide_index=True
+        )
+
+        st.download_button(
+            "📥 Download Inventory CSV",
+            data=filtered_parts.to_csv(index=False).encode("utf-8-sig"),
+            file_name="inventory_fixed_plant.csv",
+            mime="text/csv"
+        )
+
+    else:
+        st.info("Belum ada barang terdaftar.")
+
+    # =====================================================
+    # TRANSACTION HISTORY
+    # =====================================================
+    st.divider()
+
+    st.markdown("### 📑 Transaction History")
+
+    transactions = read_sql("""
+        SELECT
+            t.id,
+            t.transaction_date,
+            t.part_code,
+            p.part_name,
+            p.specification,
+            t.transaction_type,
+            t.quantity,
+            p.unit,
+            t.reference,
+            t.remarks
+        FROM stock_transactions t
+        LEFT JOIN spare_parts p
+            ON t.part_code = p.part_code
+        ORDER BY t.transaction_date DESC, t.id DESC
+    """)
+
+    if not transactions.empty:
+
+        transactions["Transaction Type"] = transactions[
+            "transaction_type"
+        ].map({
+            "IN": "BARANG MASUK",
+            "OUT": "BARANG KELUAR"
+        }).fillna(transactions["transaction_type"])
+
+        st.dataframe(
+            transactions,
+            use_container_width=True,
+            hide_index=True
+        )
+
+        st.download_button(
+            "📥 Download Transaction History",
+            data=transactions.to_csv(index=False).encode("utf-8-sig"),
+            file_name="inventory_transaction_history.csv",
+            mime="text/csv"
+        )
+
+    else:
+        st.info("Belum ada riwayat transaksi.")
+
+# =========================================================
+    # EDIT DATA BARANG
+    # =========================================================
+    
+    with tab_edit:
+        st.subheader("✏️ EDIT DATA BARANG")
+        st.caption("Gunakan fitur ini untuk memperbaiki data barang yang salah input.")
+    
+        # Ambil daftar barang
+        df_edit = pd.read_sql(
+            text("""
+                SELECT id, part_code, part_name, specification,
+                       unit, stock, min_stock
+                FROM spare_parts
+                ORDER BY part_name
+            """),
+            engine
+        )
+    
+        if df_edit.empty:
+            st.info("Belum ada data barang.")
+        else:
+            df_edit["display"] = (
+                df_edit["part_name"].fillna("") +
+                " | " +
+                df_edit["part_code"].fillna("")
+            )
+    
+            selected_edit = st.selectbox(
+                "Cari barang yang ingin diedit",
+                options=df_edit["display"].tolist(),
+                key="edit_inventory_select"
+            )
+    
+            selected_row = df_edit[
+                df_edit["display"] == selected_edit
+            ].iloc[0]
+    
+            st.divider()
+            st.markdown("#### INFORMASI BARANG")
+    
+            with st.form("edit_inventory_form"):
+                col1, col2 = st.columns(2)
+    
+                with col1:
+                    edit_code = st.text_input(
+                        "Part Code",
+                        value=str(selected_row["part_code"] or "")
+                    )
+    
+                    edit_name = st.text_input(
+                        "Nama Barang",
+                        value=str(selected_row["part_name"] or "")
+                    )
+    
+                    edit_spec = st.text_area(
+                        "Spesifikasi Barang",
+                        value=str(selected_row["specification"] or "")
+                    )
+    
+                with col2:
+                    edit_unit = st.text_input(
+                        "Unit",
+                        value=str(selected_row["unit"] or "")
+                    )
+    
+                    edit_min_stock = st.number_input(
+                        "Minimum Stock",
+                        min_value=0.0,
+                        value=float(selected_row["min_stock"] or 0),
+                        step=1.0
+                    )
+    
+                    st.number_input(
+                        "Stok Saat Ini",
+                        value=float(selected_row["stock"] or 0),
+                        disabled=True
+                    )
+    
+                save_edit = st.form_submit_button(
+                    "💾 SIMPAN PERUBAHAN",
+                    use_container_width=True
+                )
+    
+                if save_edit:
+                    if not edit_code.strip() or not edit_name.strip():
+                        st.error("Part Code dan Nama Barang wajib diisi.")
+                    else:
+                        try:
+                            with engine.begin() as conn:
+                                duplicate = conn.execute(
+                                    text("""
+                                        SELECT COUNT(*)
+                                        FROM spare_parts
+                                        WHERE part_code = :code
+                                        AND id != :id
+                                    """),
+                                    {
+                                        "code": edit_code.strip(),
+                                        "id": int(selected_row["id"])
+                                    }
+                                ).scalar()
+    
+                                if duplicate:
+                                    raise ValueError(
+                                        "Part Code sudah digunakan barang lain."
+                                    )
+    
+                                conn.execute(
+                                    text("""
+                                        UPDATE spare_parts
+                                        SET part_code = :code,
+                                            part_name = :name,
+                                            specification = :spec,
+                                            unit = :unit,
+                                            min_stock = :min_stock
+                                        WHERE id = :id
+                                    """),
+                                    {
+                                        "code": edit_code.strip(),
+                                        "name": edit_name.strip(),
+                                        "spec": edit_spec.strip(),
+                                        "unit": edit_unit.strip(),
+                                        "min_stock": edit_min_stock,
+                                        "id": int(selected_row["id"])
+                                    }
+                                )
+    
+                            st.success("Data barang berhasil diperbarui.")
+                            st.rerun()
+    
+                        except Exception as e:
+                            st.error(f"Gagal memperbarui data: {e}")
+    
+    
+
+
+# =========================================================
+# 9. AI MAINTENANCE ASSISTANT
+# =========================================================
 
 elif menu == "AI Maintenance Assistant":
+
     st.markdown("## 🤖 AI Maintenance Assistant")
-    st.caption("Ringkasan kondisi aktual dari database tanpa mengubah data.")
 
-    bd_recent = read_sql("""
-        SELECT event_date, plant, unit_name, asset_code, issue, failure_mode, downtime_hours
-        FROM maintenance_activities
-        WHERE UPPER(category) = 'BD'
-        ORDER BY event_date DESC, id DESC
-        LIMIT 10
+    st.info("""
+    Assistant ini menganalisis histori BD yang tersimpan di database.
+    Analisis bersifat rule-based, bukan model bahasa eksternal.
     """)
-    low_parts = read_sql("SELECT part_code, part_name, stock, min_stock FROM spare_parts WHERE stock <= min_stock")
 
-    if not bd_recent.empty:
-        top_issues = bd_recent["issue"].dropna().astype(str).value_counts().head(3).to_dict()
-        st.write("**Isu BD terbaru terbanyak:**", top_issues if top_issues else "Belum terklasifikasi")
-    else:
-        st.write("**Isu BD terbaru:** Tidak ada breakdown tercatat.")
+    df = read_sql("""
+        SELECT event_date, asset_code, plant, issue,
+               failure_mode, action, category, remarks
+        FROM maintenance_activities
+        WHERE UPPER(category)='BD'
+        ORDER BY event_date DESC
+    """)
 
-    if not low_parts.empty:
-        st.warning(f"Terdapat {len(low_parts)} item spare part pada atau di bawah batas minimum stok.")
-        st.dataframe(low_parts, use_container_width=True)
+    if df.empty:
+
+        st.warning("Belum ada data BD untuk dianalisis.")
+
     else:
-        st.success("Seluruh item spare part berada di atas minimum stok.")
+
+        st.markdown("### 1. Top Recurring Issues")
+
+        issue_analysis = (
+            df.groupby("issue")
+            .size()
+            .reset_index(name="Frequency")
+            .sort_values("Frequency", ascending=False)
+        )
+
+        st.dataframe(issue_analysis, use_container_width=True)
+
+        st.markdown("### 2. Asset Breakdown Watchlist")
+
+        asset_analysis = (
+            df.groupby("asset_code")
+            .size()
+            .reset_index(name="BD Frequency")
+            .sort_values("BD Frequency", ascending=False)
+        )
+
+        asset_analysis["Recommendation"] = asset_analysis[
+            "BD Frequency"
+        ].apply(
+            lambda x:
+                "HIGH PRIORITY - Investigate recurring failure"
+                if x >= 5
+                else "MONITOR - Review maintenance history"
+                if x >= 3
+                else "NORMAL MONITORING"
+        )
+
+        st.dataframe(asset_analysis, use_container_width=True)
+
+        st.markdown("### 3. Maintenance Recommendations")
+
+        for _, row in issue_analysis.head(10).iterrows():
+
+            issue_name = str(row["issue"])
+            frequency = int(row["Frequency"])
+
+            if frequency >= 5:
+                st.error(
+                    f"**{issue_name}** — muncul {frequency} kali. "
+                    "Prioritaskan root cause analysis dan corrective action permanen."
+                )
+
+            elif frequency >= 3:
+                st.warning(
+                    f"**{issue_name}** — muncul {frequency} kali. "
+                    "Periksa histori pekerjaan, kondisi komponen, dan interval inspeksi."
+                )
+
+            else:
+                st.info(
+                    f"**{issue_name}** — muncul {frequency} kali. "
+                    "Lanjutkan monitoring dan dokumentasikan kondisi aktual."
+                )
+
+        st.markdown("### 4. Asset Detail")
+
+        selected_asset = st.selectbox(
+            "Pilih Asset untuk Analisis",
+            asset_analysis["asset_code"].astype(str).tolist()
+        )
+
+        asset_history = df[
+            df["asset_code"].astype(str) == selected_asset
+        ]
+
+        st.dataframe(asset_history, use_container_width=True)
+
+        st.markdown("### 5. Suggested Planner Actions")
+
+        st.markdown("""
+        1. Identifikasi komponen dengan frekuensi kerusakan tertinggi.
+        2. Periksa apakah kerusakan berulang pada lokasi dan komponen yang sama.
+        3. Evaluasi kualitas pekerjaan maintenance sebelumnya.
+        4. Periksa kesesuaian spare part dan metode perbaikan.
+        5. Buat Work Order untuk inspeksi lanjutan.
+        6. Pertimbangkan perubahan interval PM setelah evaluasi teknis.
+        """)
+
+
+# =========================================================
+# 10. REPORTS & EXPORT
+# =========================================================
 
 elif menu == "Reports & Export":
-    st.markdown("## 📥 Reports & Export")
-    table_choice = st.selectbox(
-        "Pilih Tabel",
-        ["maintenance_activities", "assets", "work_orders", "pm_plans", "spare_parts", "equipment_master"]
+
+    st.markdown("## 📑 Reports & Export Center")
+
+    report_type = st.selectbox(
+        "Pilih Jenis Report",
+        [
+            "Maintenance Activity",
+            "Breakdown Only",
+            "Work Order",
+            "Preventive Maintenance",
+            "Spare Parts",
+            "Stock Transactions",
+            "Asset Register"
+        ]
     )
-    export_df = read_sql(f"SELECT * FROM {table_choice} ORDER BY 1 DESC")
-    st.dataframe(export_df, use_container_width=True)
-    if not export_df.empty:
-        csv_data = export_df.to_csv(index=False).encode("utf-8")
+
+    if report_type == "Maintenance Activity":
+        report = read_sql("""
+            SELECT * FROM maintenance_activities
+            ORDER BY event_date DESC
+        """)
+        filename = "maintenance_activity_report.csv"
+
+    elif report_type == "Breakdown Only":
+        report = read_sql("""
+            SELECT * FROM maintenance_activities
+            WHERE UPPER(category)='BD'
+            ORDER BY event_date DESC
+        """)
+        filename = "breakdown_report.csv"
+
+    elif report_type == "Work Order":
+        report = read_sql("""
+            SELECT * FROM work_orders
+            ORDER BY created_date DESC
+        """)
+        filename = "work_order_report.csv"
+
+    elif report_type == "Preventive Maintenance":
+        report = read_sql("""
+            SELECT * FROM pm_plans
+            ORDER BY next_due ASC
+        """)
+        filename = "preventive_maintenance_report.csv"
+
+    elif report_type == "Spare Parts":
+        report = read_sql("""
+            SELECT * FROM spare_parts
+            ORDER BY part_name
+        """)
+        filename = "spare_parts_report.csv"
+
+    elif report_type == "Stock Transactions":
+        report = read_sql("""
+            SELECT * FROM stock_transactions
+            ORDER BY transaction_date DESC
+        """)
+        filename = "stock_transactions_report.csv"
+
+    else:
+        report = get_assets()
+        filename = "asset_register_report.csv"
+
+    st.markdown(f"### {report_type}")
+
+    if not report.empty:
+
+        st.dataframe(report, use_container_width=True)
+
         st.download_button(
-            label=f"Download {table_choice}.csv",
-            data=csv_data,
-            file_name=f"{table_choice}_{date.today()}.csv",
-            mime="text/csv",
+            "⬇️ Download CSV Report",
+            report.to_csv(index=False).encode("utf-8-sig"),
+            filename,
+            "text/csv",
             use_container_width=True
         )
+
+    else:
+        st.info("Tidak ada data untuk report ini.")
+
+
+# =========================================================
+# FOOTER
+# =========================================================
+
+st.markdown("""
+<div style="margin-top:35px;padding:14px 2px;border-top:1px solid #dfe7ed;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+  <span style="color:#728496;font-size:11px;font-weight:700;letter-spacing:.06em;">EMAS · FIXED PLANT MONITORING</span>
+  <span style="color:#91a0ad;font-size:11px;">ADVANCED CMMS · VERSION 4.0</span>
+</div>
+""", unsafe_allow_html=True)
