@@ -754,9 +754,15 @@ with open("header_bg.jpg", "rb") as f:
 st.markdown(f"""
 <style>
 .header-banner {{
-    background-image: linear-gradient(108deg, rgba(10,47,30,.55), rgba(22,92,55,.55), rgba(111,177,91,.55)),
-                      url("data:image/jpeg;base64,{bg_base64}");
-    background-size: cover; background-position: center;
+    /* Restore the uploaded header photo above the forest-green overlay.
+       !important is required because the global design block sets a later
+       background-image rule with !important. */
+    background-image: linear-gradient(108deg, rgba(10,47,30,.78), rgba(22,92,55,.58), rgba(111,177,91,.34)),
+                      url("data:image/jpeg;base64,{bg_base64}") !important;
+    background-color: #174b32 !important;
+    background-size: cover !important;
+    background-position: center 48% !important;
+    background-repeat: no-repeat !important;
 }}
 </style>
 <div class="header-banner">
