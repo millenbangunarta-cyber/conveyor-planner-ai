@@ -754,7 +754,7 @@ with open("header_bg.jpg", "rb") as f:
 st.markdown(f"""
 <style>
 .header-banner {{
-    background-image: linear-gradient(108deg, rgba(10,47,30,.94), rgba(22,92,55,.82), rgba(111,177,91,.55)),
+    background-image: linear-gradient(108deg, rgba(10,47,30,.55), rgba(22,92,55,.55), rgba(111,177,91,.55)),
                       url("data:image/jpeg;base64,{bg_base64}");
     background-size: cover; background-position: center;
 }}
