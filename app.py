@@ -341,6 +341,32 @@ hr {border-color:rgba(48,133,78,.16)!important;}
 @media (prefers-reduced-motion:reduce) {
  *,*::before,*::after {animation-duration:.01ms!important;transition-duration:.01ms!important;}
 }
+
+/* RESPONSIVE CANVAS FIX — allow the workspace to use all available width */
+/* Do not force a fixed width on the sidebar while Streamlit is collapsing it. */
+[data-testid="stSidebar"][aria-expanded="true"] {
+  width:292px!important; min-width:292px!important; max-width:292px!important;
+  flex:0 0 292px!important;
+}
+[data-testid="stSidebar"][aria-expanded="false"] {
+  width:0!important; min-width:0!important; max-width:0!important;
+  flex:0 0 0!important; overflow:hidden!important;
+  border:0!important; box-shadow:none!important;
+}
+/* Main workspace expands with the viewport when the sidebar is closed. */
+[data-testid="stMain"] {
+  width:100%!important; min-width:0!important; flex:1 1 auto!important;
+}
+[data-testid="stMain"] .block-container,
+[data-testid="stMainBlockContainer"],
+.block-container {
+  width:100%!important; max-width:none!important;
+  margin-left:auto!important; margin-right:auto!important;
+}
+@media (min-width:761px) {
+  [data-testid="stMain"] .block-container,
+  .block-container {padding-left:clamp(1.5rem,3vw,3.5rem)!important;padding-right:clamp(1.5rem,3vw,3.5rem)!important;}
+}
 </style>
 """, unsafe_allow_html=True)
 
