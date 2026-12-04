@@ -5,6 +5,11 @@ import sqlalchemy as sa
 from sqlalchemy import text
 from datetime import date, datetime, time, timedelta
 
+# Shared chart palette: every Plotly visual follows the same green design system.
+px.defaults.template = "plotly_white"
+px.defaults.color_discrete_sequence = ["#176B45", "#279B63", "#72BD68", "#C9F36A", "#A8DAB5"]
+px.defaults.color_continuous_scale = ["#E7F7EA", "#72BD68", "#176B45"]
+
 # =========================================================
 # CONFIGURATION
 # =========================================================
@@ -111,21 +116,138 @@ p,.stCaption { color:#687f70; }
 [data-testid="stPlotlyChart"] { background:rgba(255,255,255,.88);border:1px solid rgba(48,133,78,.15);border-radius:20px;padding:10px;box-shadow:0 12px 30px rgba(31,82,54,.06); }
 hr { border-color:rgba(48,133,78,.14); }
 footer { visibility:hidden; }
+
+/* ======================================================
+   GLOBAL DESIGN SYSTEM 4.4 — ONE CONSISTENT EXPERIENCE
+   All Streamlit pages, dialogs, widgets and data surfaces
+   ====================================================== */
+:root {
+  --bg-a:#e8f7e9; --bg-b:#d7f0dc; --bg-c:#f4fbf2;
+  --surface:rgba(255,255,255,.76); --surface-strong:rgba(255,255,255,.94);
+  --forest:#123d2b; --forest-2:#1d6242; --emerald:#279b63;
+  --lime:#c9f36a; --mint:#dff8e8; --ink:#173a2b; --muted:#6c8575;
+  --stroke:rgba(31,105,61,.15); --soft-shadow:0 14px 36px rgba(27,83,48,.085);
+}
+html, body, [data-testid="stAppViewContainer"], .stApp {
+  background:linear-gradient(128deg,var(--bg-c) 0%,var(--bg-a) 38%,var(--bg-b) 72%,#eff9e9 100%) !important;
+  color:var(--ink) !important;
+}
+[data-testid="stAppViewContainer"] { position:relative; }
+[data-testid="stAppViewContainer"]:before {
+  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:radial-gradient(ellipse at 8% 7%,rgba(153,226,164,.30),transparent 29%),
+             radial-gradient(ellipse at 92% 18%,rgba(201,243,106,.24),transparent 25%),
+             radial-gradient(ellipse at 76% 88%,rgba(113,197,145,.19),transparent 32%),
+             linear-gradient(rgba(26,105,59,.026) 1px,transparent 1px),
+             linear-gradient(90deg,rgba(26,105,59,.026) 1px,transparent 1px);
+  background-size:auto,auto,auto,36px 36px,36px 36px;
+}
+[data-testid="stHeader"] {background:rgba(239,249,239,.62)!important;backdrop-filter:blur(18px);}
+[data-testid="stMain"], [data-testid="stMainBlockContainer"], section.main, .main {
+  background:transparent !important;
+}
+[data-testid="stMain"] {position:relative;z-index:1;}
+.block-container {position:relative;z-index:1;max-width:1680px;padding-top:1.35rem;}
+
+/* Consistent forest navigation */
+[data-testid="stSidebar"] {
+  background:radial-gradient(circle at 10% 0%,rgba(201,243,106,.18),transparent 30%),
+             radial-gradient(circle at 100% 82%,rgba(45,166,107,.20),transparent 34%),
+             linear-gradient(160deg,#102f22 0%,#174b32 54%,#0d2a1e 100%) !important;
+  border-right:1px solid rgba(255,255,255,.13)!important;
+}
+[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p,
+[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] span,
+[data-testid="stSidebar"] label {color:#e5f4e8!important;}
+[data-testid="stSidebar"] [role="radiogroup"] > label {background:rgba(255,255,255,.045)!important;border:1px solid rgba(255,255,255,.065)!important;border-radius:14px!important;}
+[data-testid="stSidebar"] [role="radiogroup"] > label:hover {background:rgba(201,243,106,.13)!important;border-color:rgba(201,243,106,.35)!important;}
+[data-testid="stSidebar"] [role="radiogroup"] > label:has(input:checked) {background:linear-gradient(105deg,rgba(201,243,106,.24),rgba(45,166,107,.17))!important;border-color:rgba(201,243,106,.48)!important;box-shadow:inset 3px 0 0 var(--lime),0 8px 22px rgba(0,0,0,.16)!important;}
+[data-testid="stSidebar"] [data-testid="stRadio"] > label {color:#a9d5b4!important;}
+
+/* One shared panel language for every page */
+[data-testid="stVerticalBlockBorderWrapper"],
+[data-testid="stExpander"],
+[data-testid="stForm"],
+[data-testid="stContainer"]:has(> [data-testid="stVerticalBlockBorderWrapper"]) {
+  border-radius:20px!important;border-color:var(--stroke)!important;
+  background:var(--surface)!important;box-shadow:var(--soft-shadow)!important;
+  backdrop-filter:blur(12px);
+}
+[data-testid="stMetric"], .kpi {
+  background:linear-gradient(145deg,rgba(255,255,255,.96),rgba(225,246,230,.91))!important;
+  border:1px solid rgba(255,255,255,.95)!important;border-radius:20px!important;
+  box-shadow:var(--soft-shadow),inset 0 1px 0 #fff!important;
+}
+[data-testid="stMetricValue"], .kpi-value {color:#17442e!important;}
+[data-testid="stMetricLabel"], .kpi-label {color:#718779!important;}
+
+/* Header uses the same forest-to-emerald palette as the rest of the app */
+.header-banner {
+  background-color:#174b32!important;
+  background-image:linear-gradient(108deg,rgba(10,47,30,.94) 0%,rgba(22,92,55,.84) 58%,rgba(111,177,91,.58) 100%)!important;
+  border:1px solid rgba(255,255,255,.55)!important;
+  box-shadow:0 22px 52px rgba(21,82,47,.18),inset 0 1px 0 rgba(255,255,255,.2)!important;
+}
+.header-banner:before {background:linear-gradient(90deg,rgba(7,37,24,.45),transparent 82%)!important;}
+.header-kicker {color:#d7ff9c!important;}
+.header-text p {color:#d7eadb!important;}
+
+/* Same typography and heading rhythm in every workspace */
+h1,h2,h3,h4,[data-testid="stMarkdownContainer"] h1,
+[data-testid="stMarkdownContainer"] h2,[data-testid="stMarkdownContainer"] h3 {
+  color:#17442e!important;font-family:'Space Grotesk',sans-serif!important;
+}
+[data-testid="stMarkdownContainer"] h2 {border-bottom-color:rgba(39,132,78,.16)!important;}
+[data-testid="stMarkdownContainer"] p, [data-testid="stCaptionContainer"] {color:#687f70;}
+
+/* Unified inputs, dropdowns, date/time controls and buttons */
+.stTextInput input,.stTextArea textarea,.stNumberInput input,
+.stDateInput input,.stTimeInput input,.stMultiSelect [data-baseweb="select"] > div {
+  background:rgba(255,255,255,.94)!important;border:1px solid #cfe6d4!important;
+  border-radius:13px!important;color:#173a2b!important;
+}
+[data-baseweb="select"] > div {background:rgba(255,255,255,.94)!important;border-color:#cfe6d4!important;border-radius:13px!important;}
+[data-baseweb="popover"], [data-testid="stPopover"] {border-radius:15px!important;box-shadow:0 18px 45px rgba(20,70,40,.16)!important;}
+.stButton > button,.stFormSubmitButton > button,.stDownloadButton > button {
+  border:1px solid #238353!important;border-radius:13px!important;
+  background:linear-gradient(112deg,#176b45 0%,#279b63 62%,#72bd68 100%)!important;
+  color:#fff!important;font-weight:800!important;box-shadow:0 8px 20px rgba(39,139,91,.20)!important;
+  transition:transform .22s ease,box-shadow .22s ease,filter .22s ease!important;
+}
+.stButton > button:hover,.stFormSubmitButton > button:hover,.stDownloadButton > button:hover {
+  transform:translateY(-2px)!important;filter:saturate(1.12)!important;
+  box-shadow:0 14px 28px rgba(39,139,91,.28)!important;
+}
+
+/* Tabs, tables, dataframe, charts, alerts and dialogs share the same surfaces */
+[data-testid="stTabs"] [data-baseweb="tab-list"] {background:rgba(255,255,255,.34);border-radius:14px 14px 0 0;padding:.25rem .35rem;}
+[data-testid="stTabs"] button[role="tab"] {border-radius:11px 11px 0 0!important;color:#607b69!important;font-weight:750!important;}
+[data-testid="stTabs"] button[role="tab"][aria-selected="true"] {color:#176b45!important;border-bottom:3px solid #63b977!important;}
+[data-testid="stDataFrame"], [data-testid="stTable"], [data-testid="stPlotlyChart"] {
+  background:rgba(255,255,255,.84)!important;border:1px solid var(--stroke)!important;
+  border-radius:18px!important;box-shadow:0 10px 28px rgba(31,82,54,.055)!important;overflow:hidden;
+}
+[data-testid="stAlert"] {border-radius:15px!important;border:1px solid var(--stroke)!important;}
+[data-testid="stDialog"] > div, [role="dialog"] {border-radius:22px!important;}
+[data-testid="stPopover"] > div {border-radius:16px!important;}
+hr {border-color:rgba(48,133,78,.16)!important;}
+
 @media (max-width:760px) {
- .block-container { padding-left:1rem;padding-right:1rem; }
- .header-banner { min-height:155px;padding:19px;gap:14px;border-radius:19px; }
- .header-banner img { width:70px;height:70px; }
- .header-text p { font-size:.58rem;letter-spacing:.09em; }
- .header-kicker { font-size:.53rem;letter-spacing:.1em; }
- .kpi-value { font-size:25px; }
+ .block-container {padding-left:1rem;padding-right:1rem;}
+ .header-banner {min-height:155px;padding:19px;gap:14px;border-radius:19px;}
+ .header-banner img {width:70px;height:70px;}
+ .header-text p {font-size:.58rem;letter-spacing:.09em;}
+ .header-kicker {font-size:.53rem;letter-spacing:.1em;}
+ .kpi-value {font-size:25px;}
+}
+@media (prefers-reduced-motion:reduce) {
+ *,*::before,*::after {animation-duration:.01ms!important;transition-duration:.01ms!important;}
 }
 </style>
 """, unsafe_allow_html=True)
 
 # =========================================================
 # DATABASE CONNECTION
-# =========================================================
-
 @st.cache_resource
 def get_engine():
     database_url = st.secrets.get("DATABASE_URL")
@@ -457,8 +579,8 @@ def asset_name(asset_code):
 
 st.sidebar.markdown("""
 <div style="padding:8px 7px 13px; text-align:center;">
-  <div style="display:inline-block;padding:7px 12px;border:1px solid rgba(22,199,178,.35);border-radius:30px;
-              color:#9debe1;font-size:10px;font-weight:800;letter-spacing:2px;margin-bottom:12px;">
+  <div style="display:inline-block;padding:7px 12px;border:1px solid rgba(201,243,106,.38);border-radius:30px;
+              color:#d7ff9c;font-size:10px;font-weight:800;letter-spacing:2px;margin-bottom:12px;">
     EMAS · OPERATIONS
   </div>
 </div>
@@ -467,14 +589,14 @@ st.sidebar.image("logo.png", use_container_width=True)
 st.sidebar.markdown(
     "<div style='text-align:center;margin:10px 0 2px;font-family:Space Grotesk,sans-serif;"
     "font-size:17px;font-weight:700;letter-spacing:-.4px;color:#ffffff;'>FIXED PLANT</div>"
-    "<div style='text-align:center;color:#8fa9b8;font-size:10px;letter-spacing:2px;font-weight:700;'>MONITORING SYSTEM</div>",
+    "<div style='text-align:center;color:#d1e9d7;font-size:10px;letter-spacing:2px;font-weight:700;'>MONITORING SYSTEM</div>",
     unsafe_allow_html=True
 )
 st.sidebar.markdown(
     "<div style='margin:18px 4px 12px;padding:10px 11px;border-radius:10px;"
     "background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.08);'>"
-    "<div style='font-size:9px;color:#83a2b1;letter-spacing:1.5px;font-weight:800;'>SYSTEM STATUS</div>"
-    "<div style='margin-top:5px;color:#c6f36b;font-size:12px;font-weight:700;'>● ONLINE / CMMS ACTIVE</div>"
+    "<div style='font-size:9px;color:#a9d5b4;letter-spacing:1.5px;font-weight:800;'>SYSTEM STATUS</div>"
+    "<div style='margin-top:5px;color:#c9f36a;font-size:12px;font-weight:700;'>● ONLINE / CMMS ACTIVE</div>"
     "</div>", unsafe_allow_html=True
 )
 
@@ -497,8 +619,8 @@ menu = st.sidebar.radio(
 
 st.sidebar.markdown(
     "<div style='margin:22px 5px 0;padding-top:13px;border-top:1px solid rgba(255,255,255,.12);'>"
-    "<div style='color:#86a0af;font-size:10px;font-weight:700;letter-spacing:1px;'>FIXED PLANT MONITORING</div>"
-    "<div style='color:#607d8e;font-size:10px;margin-top:4px;'>v4.3 · PT. Equalindo Makmur Alam Sejahtera</div>"
+    "<div style='color:#a9d5b4;font-size:10px;font-weight:700;letter-spacing:1px;'>FIXED PLANT MONITORING</div>"
+    "<div style='color:#8fb49a;font-size:10px;margin-top:4px;'>v4.4 · PT. Equalindo Makmur Alam Sejahtera</div>"
     "</div>", unsafe_allow_html=True
 )
 
@@ -516,7 +638,7 @@ with open("header_bg.jpg", "rb") as f:
 st.markdown(f"""
 <style>
 .header-banner {{
-    background-image: linear-gradient(100deg, rgba(7,19,32,.94), rgba(9,45,58,.78)),
+    background-image: linear-gradient(108deg, rgba(10,47,30,.94), rgba(22,92,55,.82), rgba(111,177,91,.55)),
                       url("data:image/jpeg;base64,{bg_base64}");
     background-size: cover; background-position: center;
 }}
@@ -524,7 +646,7 @@ st.markdown(f"""
 <div class="header-banner">
     <img src="data:image/png;base64,{logo_base64}" alt="EMAS logo">
     <div class="header-text">
-        <div class="header-kicker">BOTANICAL INDUSTRIAL CONTROL ROOM · v4.3</div>
+        <div class="header-kicker">BOTANICAL INDUSTRIAL CONTROL ROOM · v4.4</div>
         <h1>FIXED PLANT<br>MONITORING</h1>
         <p>CRUSHING PLANT &nbsp; / &nbsp; BARGE LOADING CONVEYOR</p>
     </div>
