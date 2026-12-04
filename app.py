@@ -47,7 +47,7 @@ html, body, [class*="css"] { font-family:'DM Sans',sans-serif; }
 /* subtle technical grid gives the background more depth */
 [data-testid="stMain"] { background-image:linear-gradient(rgba(38,115,70,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(38,115,70,.025) 1px,transparent 1px); background-size:34px 34px; }
 [data-testid="stMain"] .block-container { animation:riseIn .65s cubic-bezier(.2,.75,.25,1) both; }
-@keyframes riseIn { from {opacity:0;transform:translateY(12px)} to {opacity:1;transform:translateY(0)} }
+@keyframes riseIn { from {opacity:0} to {opacity:1} }
 @keyframes softGlow { 0%,100% {opacity:.55;transform:scale(1)} 50% {opacity:.9;transform:scale(1.04)} }
 .block-container { max-width:1680px; padding-top:1.25rem; padding-bottom:3.2rem; }
 [data-testid="stHeader"] { background:rgba(242,251,244,.68); backdrop-filter:blur(18px); }
@@ -690,95 +690,114 @@ def asset_name(asset_code):
 
 
 # =========================================================
-# TOP TOOLBAR NAVIGATION — hover reveal / auto hide
+# =========================================================
+# TOP TOOLBAR NAVIGATION — reliable hover reveal / auto hide
 # =========================================================
 
 st.markdown("""
 <style>
-/* Reliable activation strip: keep it above the page and make it easy to hit. */
+/* Wide invisible activation strip at the very top of the browser viewport. */
 .top-hover-zone {
-  position:fixed;top:0;left:0;right:0;height:16px;width:100%;
-  z-index:2147483001;background:transparent;pointer-events:auto;
+  position:fixed !important;
+  top:0 !important; left:0 !important; right:0 !important;
+  width:100vw !important; height:42px !important;
+  z-index:2147483001 !important;
+  background:transparent !important;
+  pointer-events:auto !important;
 }
-/* Keep the workspace navigation out of the page flow until the user
-   moves the pointer to the top edge. The widget remains a real Streamlit
-   radio, so its state and page routing are unchanged. */
+/* Hidden above the viewport; the radio widget itself remains mounted so
+   Streamlit keeps its native session-state and page-routing behavior. */
 .st-key-top_workspace_navigation {
-  position:fixed!important;top:10px!important;left:50%!important;
-  transform:translate(-50%,-120%)!important;
-  width:min(96vw,1480px)!important;max-width:calc(100vw - 24px)!important;
-  z-index:2147483000!important;opacity:0!important;visibility:hidden!important;
-  pointer-events:none!important;
-  transition:transform .28s cubic-bezier(.2,.8,.2,1),opacity .22s ease,visibility .22s ease!important;
-  margin:0!important;padding:0!important;
+  position:fixed !important;
+  top:0 !important; left:50% !important;
+  transform:translate(-50%,-110%) !important;
+  width:min(96vw,1480px) !important;
+  max-width:calc(100vw - 24px) !important;
+  z-index:2147483002 !important;
+  opacity:0 !important; visibility:hidden !important;
+  pointer-events:none !important;
+  margin:0 !important; padding:0 !important;
+  transition:transform .26s ease,opacity .2s ease,visibility .2s ease !important;
 }
-/* Reveal from the fixed top edge anywhere in the document, or while the
-   pointer is on the toolbar. body:has() avoids depending on Streamlit's
-   changing nested block-container structure. */
+/* Reveal when the pointer reaches the top activation strip or Streamlit's
+   own header. Keep visible while the pointer is over the toolbar itself. */
 body:has(.top-hover-zone:hover) .st-key-top_workspace_navigation,
-.st-key-top_workspace_navigation:hover {
-  transform:translate(-50%,0)!important;opacity:1!important;
-  visibility:visible!important;pointer-events:auto!important;
+body:has([data-testid="stHeader"]:hover) .st-key-top_workspace_navigation,
+.st-key-top_workspace_navigation:hover,
+.st-key-top_workspace_navigation:focus-within {
+  transform:translate(-50%,0) !important;
+  opacity:1 !important; visibility:visible !important;
+  pointer-events:auto !important;
 }
-.st-key-top_workspace_navigation [data-testid="stRadio"] > label {display:none!important;}
+.st-key-top_workspace_navigation [data-testid="stRadio"] > label {
+  display:none !important;
+}
 .st-key-top_workspace_navigation [role="radiogroup"] {
-  display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;
-  align-items:center;justify-content:center;gap:7px!important;width:100%;
-  overflow-x:auto!important;overflow-y:hidden!important;
-  padding:10px 12px!important;border-radius:19px!important;
-  border:1px solid rgba(220,255,230,.30)!important;
-  background:rgba(12,43,29,.76)!important;
-  box-shadow:0 15px 38px rgba(5,35,20,.25),inset 0 1px 0 rgba(255,255,255,.13)!important;
-  -webkit-backdrop-filter:blur(22px) saturate(145%)!important;
-  backdrop-filter:blur(22px) saturate(145%)!important;
-  scrollbar-width:thin;scrollbar-color:rgba(201,243,106,.42) transparent;
+  display:flex !important; flex-direction:row !important;
+  flex-wrap:nowrap !important; align-items:center !important;
+  justify-content:center !important; gap:7px !important;
+  width:100% !important; overflow-x:auto !important;
+  overflow-y:hidden !important; padding:10px 12px !important;
+  border-radius:0 0 19px 19px !important;
+  border:1px solid rgba(220,255,230,.30) !important;
+  border-top:0 !important;
+  background:rgba(12,43,29,.78) !important;
+  box-shadow:0 15px 38px rgba(5,35,20,.25),inset 0 1px 0 rgba(255,255,255,.13) !important;
+  -webkit-backdrop-filter:blur(22px) saturate(145%) !important;
+  backdrop-filter:blur(22px) saturate(145%) !important;
+  scrollbar-width:thin;
 }
-/* Button-like navigation: no radio bullets, each item is a compact pill. */
 .st-key-top_workspace_navigation [role="radiogroup"] > label {
-  flex:0 0 auto!important;display:flex!important;align-items:center!important;
-  justify-content:center!important;white-space:nowrap!important;
-  padding:10px 15px!important;margin:0!important;min-height:38px!important;
-  border-radius:12px!important;border:1px solid rgba(255,255,255,.13)!important;
-  background:rgba(255,255,255,.085)!important;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.07)!important;
-  cursor:pointer!important;transition:all .2s ease!important;
+  flex:0 0 auto !important; display:flex !important;
+  align-items:center !important; justify-content:center !important;
+  white-space:nowrap !important; padding:10px 15px !important;
+  margin:0 !important; min-height:38px !important;
+  border-radius:12px !important;
+  border:1px solid rgba(255,255,255,.13) !important;
+  background:rgba(255,255,255,.085) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.07) !important;
+  cursor:pointer !important; transition:all .2s ease !important;
 }
 .st-key-top_workspace_navigation [role="radiogroup"] > label p {
-  color:rgba(245,255,247,.88)!important;font-size:12px!important;
-  font-weight:750!important;white-space:nowrap!important;margin:0!important;
+  color:rgba(245,255,247,.9) !important;
+  font-size:12px !important; font-weight:750 !important;
+  white-space:nowrap !important; margin:0 !important;
 }
 .st-key-top_workspace_navigation [role="radiogroup"] > label:hover {
-  background:rgba(201,243,106,.18)!important;
-  border-color:rgba(201,243,106,.42)!important;transform:translateY(-1px)!important;
+  background:rgba(201,243,106,.18) !important;
+  border-color:rgba(201,243,106,.42) !important;
+  transform:translateY(-1px) !important;
 }
-/* Selected page stands out with a distinct lime/emerald treatment. */
 .st-key-top_workspace_navigation [role="radiogroup"] > label:has(input:checked) {
-  background:linear-gradient(115deg,#c9f36a 0%,#a9e879 48%,#78d18b 100%)!important;
-  border-color:rgba(235,255,204,.9)!important;
-  box-shadow:0 5px 17px rgba(167,232,121,.24),inset 0 1px 0 rgba(255,255,255,.48)!important;
+  background:linear-gradient(115deg,#c9f36a 0%,#a9e879 48%,#78d18b 100%) !important;
+  border-color:rgba(235,255,204,.9) !important;
+  box-shadow:0 5px 17px rgba(167,232,121,.24),inset 0 1px 0 rgba(255,255,255,.48) !important;
 }
 .st-key-top_workspace_navigation [role="radiogroup"] > label:has(input:checked) p {
-  color:#123d2b!important;font-weight:900!important;
+  color:#123d2b !important; font-weight:900 !important;
 }
-.st-key-top_workspace_navigation [role="radiogroup"] input {display:none!important;}
+.st-key-top_workspace_navigation [role="radiogroup"] input {
+  position:absolute !important; opacity:0 !important;
+  width:1px !important; height:1px !important;
+}
 @media(max-width:900px) {
-  .st-key-top_workspace_navigation {width:calc(100vw - 16px)!important;max-width:calc(100vw - 16px)!important;}
-  .st-key-top_workspace_navigation [role="radiogroup"] {justify-content:flex-start!important;gap:6px!important;padding:8px!important;}
-  .st-key-top_workspace_navigation [role="radiogroup"] > label {padding:9px 12px!important;}
-  .st-key-top_workspace_navigation [role="radiogroup"] > label p {font-size:11px!important;}
+  .st-key-top_workspace_navigation {width:calc(100vw - 16px) !important;max-width:calc(100vw - 16px) !important;}
+  .st-key-top_workspace_navigation [role="radiogroup"] {justify-content:flex-start !important;gap:6px !important;padding:8px !important;}
+  .st-key-top_workspace_navigation [role="radiogroup"] > label {padding:9px 12px !important;}
+  .st-key-top_workspace_navigation [role="radiogroup"] > label p {font-size:11px !important;}
 }
 @media(hover:none) {
-  /* Touch devices have no hover; keep navigation available instead of hiding it. */
+  /* Touch devices cannot hover: keep the toolbar available and visible. */
   .st-key-top_workspace_navigation {
-    position:relative!important;top:auto!important;left:auto!important;
-    transform:none!important;width:100%!important;max-width:100%!important;
-    opacity:1!important;visibility:visible!important;pointer-events:auto!important;
-    margin:0 0 12px!important;
+    position:relative !important; top:auto !important; left:auto !important;
+    transform:none !important; width:100% !important; max-width:100% !important;
+    opacity:1 !important; visibility:visible !important;
+    pointer-events:auto !important; margin:0 0 12px !important;
   }
-  .top-hover-zone {display:none!important;}
+  .top-hover-zone {display:none !important;}
 }
 @media(prefers-reduced-motion:reduce) {
-  .st-key-top_workspace_navigation {transition:none!important;}
+  .st-key-top_workspace_navigation {transition:none !important;}
 }
 </style>
 <div class="top-hover-zone" aria-hidden="true"></div>
