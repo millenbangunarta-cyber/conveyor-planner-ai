@@ -695,25 +695,27 @@ def asset_name(asset_code):
 
 st.markdown("""
 <style>
-/* A narrow invisible activation strip at the very top of the viewport. */
+/* Reliable activation strip: keep it above the page and make it easy to hit. */
 .top-hover-zone {
-  position:fixed;top:0;left:0;right:0;height:12px;width:100%;
-  z-index:10001;background:transparent;pointer-events:auto;
+  position:fixed;top:0;left:0;right:0;height:16px;width:100%;
+  z-index:2147483001;background:transparent;pointer-events:auto;
 }
 /* Keep the workspace navigation out of the page flow until the user
    moves the pointer to the top edge. The widget remains a real Streamlit
    radio, so its state and page routing are unchanged. */
 .st-key-top_workspace_navigation {
-  position:fixed!important;top:9px!important;left:50%!important;
-  transform:translate(-50%,-145%)!important;
+  position:fixed!important;top:10px!important;left:50%!important;
+  transform:translate(-50%,-120%)!important;
   width:min(96vw,1480px)!important;max-width:calc(100vw - 24px)!important;
-  z-index:10000!important;opacity:0!important;visibility:hidden!important;
+  z-index:2147483000!important;opacity:0!important;visibility:hidden!important;
   pointer-events:none!important;
   transition:transform .28s cubic-bezier(.2,.8,.2,1),opacity .22s ease,visibility .22s ease!important;
   margin:0!important;padding:0!important;
 }
-/* Reveal while hovering the top activation strip or the toolbar itself. */
-.block-container:has(.top-hover-zone:hover) .st-key-top_workspace_navigation,
+/* Reveal from the fixed top edge anywhere in the document, or while the
+   pointer is on the toolbar. body:has() avoids depending on Streamlit's
+   changing nested block-container structure. */
+body:has(.top-hover-zone:hover) .st-key-top_workspace_navigation,
 .st-key-top_workspace_navigation:hover {
   transform:translate(-50%,0)!important;opacity:1!important;
   visibility:visible!important;pointer-events:auto!important;
