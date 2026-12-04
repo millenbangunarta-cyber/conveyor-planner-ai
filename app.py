@@ -240,6 +240,86 @@ hr {border-color:rgba(48,133,78,.16)!important;}
  .header-kicker {font-size:.53rem;letter-spacing:.1em;}
  .kpi-value {font-size:25px;}
 }
+/* SIDEBAR SIGNATURE 4.5 — premium navigation rail */
+[data-testid="stSidebar"] {
+  width:292px!important; min-width:292px!important;
+  background:
+    radial-gradient(ellipse at 16% 4%,rgba(201,243,106,.20),transparent 27%),
+    radial-gradient(ellipse at 92% 38%,rgba(58,178,112,.17),transparent 30%),
+    linear-gradient(158deg,#0b281c 0%,#123d2b 46%,#0a261b 100%)!important;
+  border-right:1px solid rgba(215,255,220,.15)!important;
+  box-shadow:12px 0 38px rgba(12,54,32,.12)!important;
+}
+[data-testid="stSidebar"] > div:first-child {padding:1.05rem .9rem 1.25rem!important;}
+[data-testid="stSidebar"] [data-testid="stImage"] {
+  display:flex;justify-content:center;align-items:center;
+  margin:2px 0 5px;padding:15px 12px 10px;
+  border-radius:23px;
+  background:linear-gradient(145deg,rgba(255,255,255,.105),rgba(255,255,255,.025));
+  border:1px solid rgba(220,255,224,.13);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 12px 28px rgba(0,0,0,.13);
+}
+[data-testid="stSidebar"] [data-testid="stImage"] img {
+  max-height:104px!important;width:auto!important;max-width:100%!important;
+  object-fit:contain;filter:drop-shadow(0 8px 15px rgba(0,0,0,.25));
+}
+[data-testid="stSidebar"] [data-testid="stRadio"] > label {
+  display:flex;align-items:center;color:#a9d5b4!important;
+  font-size:.64rem!important;font-weight:900!important;letter-spacing:.2em!important;
+  margin:1.35rem .35rem .7rem!important;text-transform:uppercase;
+}
+[data-testid="stSidebar"] [role="radiogroup"] {gap:.42rem!important;}
+[data-testid="stSidebar"] [role="radiogroup"] > label {
+  min-height:46px;display:flex;align-items:center;position:relative;
+  padding:.58rem .75rem!important;margin:0!important;
+  border-radius:13px!important;border:1px solid transparent!important;
+  background:rgba(255,255,255,.035)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.025);
+  transition:background .22s ease,border-color .22s ease,transform .22s ease,box-shadow .22s ease!important;
+}
+[data-testid="stSidebar"] [role="radiogroup"] > label > div:last-child {width:100%;}
+[data-testid="stSidebar"] [role="radiogroup"] > label p {
+  color:#dcefe1!important;font-size:.82rem!important;font-weight:650!important;
+  letter-spacing:.005em;margin:0!important;line-height:1.35;
+}
+[data-testid="stSidebar"] [role="radiogroup"] > label:hover {
+  transform:translateX(3px);background:rgba(201,243,106,.095)!important;
+  border-color:rgba(201,243,106,.23)!important;
+}
+[data-testid="stSidebar"] [role="radiogroup"] > label:has(input:checked) {
+  background:linear-gradient(105deg,rgba(201,243,106,.22),rgba(48,165,102,.16))!important;
+  border-color:rgba(201,243,106,.42)!important;
+  box-shadow:inset 3px 0 0 #c9f36a,0 9px 22px rgba(0,0,0,.16)!important;
+}
+[data-testid="stSidebar"] [role="radiogroup"] > label:has(input:checked) p {color:#efffdc!important;font-weight:850!important;}
+/* icon-like markers for each navigation destination */
+[data-testid="stSidebar"] [role="radiogroup"] > label:nth-child(1) p:before {content:"▦";}
+[data-testid="stSidebar"] [role="radiogroup"] > label:nth-child(2) p:before {content:"⌘";}
+[data-testid="stSidebar"] [role="radiogroup"] > label:nth-child(3) p:before {content:"▣";}
+[data-testid="stSidebar"] [role="radiogroup"] > label:nth-child(4) p:before {content:"◷";}
+[data-testid="stSidebar"] [role="radiogroup"] > label:nth-child(5) p:before {content:"↗";}
+[data-testid="stSidebar"] [role="radiogroup"] > label:nth-child(6) p:before {content:"▤";}
+[data-testid="stSidebar"] [role="radiogroup"] > label:nth-child(7) p:before {content:"◉";}
+[data-testid="stSidebar"] [role="radiogroup"] > label:nth-child(8) p:before {content:"⌁";}
+[data-testid="stSidebar"] [role="radiogroup"] > label:nth-child(9) p:before {content:"▧";}
+[data-testid="stSidebar"] [role="radiogroup"] > label:nth-child(10) p:before {content:"✧";}
+[data-testid="stSidebar"] [role="radiogroup"] > label:nth-child(11) p:before {content:"▥";}
+[data-testid="stSidebar"] [role="radiogroup"] > label p:before {
+  display:inline-flex;align-items:center;justify-content:center;
+  width:25px;height:25px;margin-right:11px;border-radius:8px;
+  color:#c9f36a;background:rgba(201,243,106,.10);
+  font-size:14px;font-weight:900;vertical-align:middle;
+}
+[data-testid="stSidebar"] [role="radiogroup"] > label:has(input:checked) p:before {
+  color:#173b28;background:#c9f36a;box-shadow:0 3px 12px rgba(201,243,106,.2);
+}
+[data-testid="stSidebar"] hr {border-color:rgba(222,255,226,.13)!important;}
+[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p {line-height:1.45;}
+[data-testid="stSidebar"]::-webkit-scrollbar {width:6px;}
+[data-testid="stSidebar"]::-webkit-scrollbar-thumb {background:rgba(201,243,106,.28);border-radius:8px;}
+@media (max-width:760px) {
+ [data-testid="stSidebar"] {width:min(86vw,310px)!important;min-width:min(86vw,310px)!important;}
+}
 @media (prefers-reduced-motion:reduce) {
  *,*::before,*::after {animation-duration:.01ms!important;transition-duration:.01ms!important;}
 }
@@ -589,7 +669,7 @@ st.sidebar.image("logo.png", use_container_width=True)
 st.sidebar.markdown(
     "<div style='text-align:center;margin:10px 0 2px;font-family:Space Grotesk,sans-serif;"
     "font-size:17px;font-weight:700;letter-spacing:-.4px;color:#ffffff;'>FIXED PLANT</div>"
-    "<div style='text-align:center;color:#d1e9d7;font-size:10px;letter-spacing:2px;font-weight:700;'>MONITORING SYSTEM</div>",
+    "<div style='text-align:center;color:#c1e8cb;font-size:10px;letter-spacing:2.2px;font-weight:800;'>MONITORING SYSTEM</div>",
     unsafe_allow_html=True
 )
 st.sidebar.markdown(
@@ -620,7 +700,7 @@ menu = st.sidebar.radio(
 st.sidebar.markdown(
     "<div style='margin:22px 5px 0;padding-top:13px;border-top:1px solid rgba(255,255,255,.12);'>"
     "<div style='color:#a9d5b4;font-size:10px;font-weight:700;letter-spacing:1px;'>FIXED PLANT MONITORING</div>"
-    "<div style='color:#8fb49a;font-size:10px;margin-top:4px;'>v4.4 · PT. Equalindo Makmur Alam Sejahtera</div>"
+    "<div style='color:#8fb49a;font-size:10px;margin-top:4px;'>v4.5 · PT. Equalindo Makmur Alam Sejahtera</div>"
     "</div>", unsafe_allow_html=True
 )
 
@@ -646,7 +726,7 @@ st.markdown(f"""
 <div class="header-banner">
     <img src="data:image/png;base64,{logo_base64}" alt="EMAS logo">
     <div class="header-text">
-        <div class="header-kicker">BOTANICAL INDUSTRIAL CONTROL ROOM · v4.4</div>
+        <div class="header-kicker">BOTANICAL INDUSTRIAL CONTROL ROOM · v4.5</div>
         <h1>FIXED PLANT<br>MONITORING</h1>
         <p>CRUSHING PLANT &nbsp; / &nbsp; BARGE LOADING CONVEYOR</p>
     </div>
