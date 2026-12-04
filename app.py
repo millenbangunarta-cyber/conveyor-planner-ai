@@ -690,59 +690,96 @@ def asset_name(asset_code):
 
 
 # =========================================================
-# TOP TOOLBAR NAVIGATION — replaces the left sidebar
+# TOP TOOLBAR NAVIGATION — hover reveal / auto hide
 # =========================================================
 
-# Keep the workspace selector in a single horizontal toolbar.
 st.markdown("""
 <style>
-/* This app uses a top navigation bar instead of the Streamlit sidebar. */
-[data-testid="stSidebar"] {display:none !important; width:0 !important; min-width:0 !important;}
-[data-testid="collapsedControl"] {display:none !important;}
-[data-testid="stMainBlockContainer"] .block-container,
-[data-testid="stMain"] .block-container,
-.block-container {max-width:100% !important; padding-top:.65rem !important;}
-.top-nav-label {
-  display:flex;align-items:center;gap:10px;margin:0 0 7px 2px;
-  color:#52745e;font-size:10px;font-weight:900;letter-spacing:2px;text-transform:uppercase;
+/* A narrow invisible activation strip at the very top of the viewport. */
+.top-hover-zone {
+  position:fixed;top:0;left:0;right:0;height:12px;width:100%;
+  z-index:10001;background:transparent;pointer-events:auto;
 }
-.top-nav-label:before {content:"";width:20px;height:3px;border-radius:5px;background:#79bd68;}
-[data-testid="stRadio"] > label {display:none !important;}
-[data-testid="stRadio"] [role="radiogroup"] {
-  display:flex !important;flex-direction:row !important;flex-wrap:nowrap !important;
-  align-items:center;gap:7px !important;width:100%;overflow-x:auto !important;
-  overflow-y:hidden !important;padding:9px 10px 12px !important;
-  border:1px solid rgba(39,132,78,.16);border-radius:17px;
-  background:linear-gradient(110deg,rgba(255,255,255,.94),rgba(225,246,230,.88));
-  box-shadow:0 8px 24px rgba(24,82,49,.07);scrollbar-width:thin;
-  scrollbar-color:#8cc99a transparent;
+/* Keep the workspace navigation out of the page flow until the user
+   moves the pointer to the top edge. The widget remains a real Streamlit
+   radio, so its state and page routing are unchanged. */
+.st-key-top_workspace_navigation {
+  position:fixed!important;top:9px!important;left:50%!important;
+  transform:translate(-50%,-145%)!important;
+  width:min(96vw,1480px)!important;max-width:calc(100vw - 24px)!important;
+  z-index:10000!important;opacity:0!important;visibility:hidden!important;
+  pointer-events:none!important;
+  transition:transform .28s cubic-bezier(.2,.8,.2,1),opacity .22s ease,visibility .22s ease!important;
+  margin:0!important;padding:0!important;
 }
-[data-testid="stRadio"] [role="radiogroup"] > label {
-  flex:0 0 auto !important;white-space:nowrap !important;
-  padding:9px 14px !important;margin:0 !important;border-radius:11px !important;
-  border:1px solid transparent !important;background:rgba(23,68,46,.045) !important;
-  transition:all .2s ease;cursor:pointer;
+/* Reveal while hovering the top activation strip or the toolbar itself. */
+.block-container:has(.top-hover-zone:hover) .st-key-top_workspace_navigation,
+.st-key-top_workspace_navigation:hover {
+  transform:translate(-50%,0)!important;opacity:1!important;
+  visibility:visible!important;pointer-events:auto!important;
 }
-[data-testid="stRadio"] [role="radiogroup"] > label p {
-  color:#456b53 !important;font-size:12px !important;font-weight:750 !important;
-  white-space:nowrap !important;margin:0 !important;
+.st-key-top_workspace_navigation [data-testid="stRadio"] > label {display:none!important;}
+.st-key-top_workspace_navigation [role="radiogroup"] {
+  display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;
+  align-items:center;justify-content:center;gap:7px!important;width:100%;
+  overflow-x:auto!important;overflow-y:hidden!important;
+  padding:10px 12px!important;border-radius:19px!important;
+  border:1px solid rgba(220,255,230,.30)!important;
+  background:rgba(12,43,29,.76)!important;
+  box-shadow:0 15px 38px rgba(5,35,20,.25),inset 0 1px 0 rgba(255,255,255,.13)!important;
+  -webkit-backdrop-filter:blur(22px) saturate(145%)!important;
+  backdrop-filter:blur(22px) saturate(145%)!important;
+  scrollbar-width:thin;scrollbar-color:rgba(201,243,106,.42) transparent;
 }
-[data-testid="stRadio"] [role="radiogroup"] > label:hover {
-  background:rgba(201,243,106,.22) !important;border-color:rgba(39,132,78,.22) !important;
+/* Button-like navigation: no radio bullets, each item is a compact pill. */
+.st-key-top_workspace_navigation [role="radiogroup"] > label {
+  flex:0 0 auto!important;display:flex!important;align-items:center!important;
+  justify-content:center!important;white-space:nowrap!important;
+  padding:10px 15px!important;margin:0!important;min-height:38px!important;
+  border-radius:12px!important;border:1px solid rgba(255,255,255,.13)!important;
+  background:rgba(255,255,255,.085)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.07)!important;
+  cursor:pointer!important;transition:all .2s ease!important;
 }
-[data-testid="stRadio"] [role="radiogroup"] > label:has(input:checked) {
-  background:linear-gradient(110deg,#176b45,#279b63) !important;
-  border-color:#176b45 !important;box-shadow:0 5px 13px rgba(23,107,69,.2);
+.st-key-top_workspace_navigation [role="radiogroup"] > label p {
+  color:rgba(245,255,247,.88)!important;font-size:12px!important;
+  font-weight:750!important;white-space:nowrap!important;margin:0!important;
 }
-[data-testid="stRadio"] [role="radiogroup"] > label:has(input:checked) p {color:#fff !important;}
-[data-testid="stRadio"] [role="radiogroup"] input {display:none !important;}
-@media(max-width:760px) {
-  [data-testid="stRadio"] [role="radiogroup"] {gap:5px !important;padding:7px !important;}
-  [data-testid="stRadio"] [role="radiogroup"] > label {padding:8px 11px !important;}
-  [data-testid="stRadio"] [role="radiogroup"] > label p {font-size:11px !important;}
+.st-key-top_workspace_navigation [role="radiogroup"] > label:hover {
+  background:rgba(201,243,106,.18)!important;
+  border-color:rgba(201,243,106,.42)!important;transform:translateY(-1px)!important;
+}
+/* Selected page stands out with a distinct lime/emerald treatment. */
+.st-key-top_workspace_navigation [role="radiogroup"] > label:has(input:checked) {
+  background:linear-gradient(115deg,#c9f36a 0%,#a9e879 48%,#78d18b 100%)!important;
+  border-color:rgba(235,255,204,.9)!important;
+  box-shadow:0 5px 17px rgba(167,232,121,.24),inset 0 1px 0 rgba(255,255,255,.48)!important;
+}
+.st-key-top_workspace_navigation [role="radiogroup"] > label:has(input:checked) p {
+  color:#123d2b!important;font-weight:900!important;
+}
+.st-key-top_workspace_navigation [role="radiogroup"] input {display:none!important;}
+@media(max-width:900px) {
+  .st-key-top_workspace_navigation {width:calc(100vw - 16px)!important;max-width:calc(100vw - 16px)!important;}
+  .st-key-top_workspace_navigation [role="radiogroup"] {justify-content:flex-start!important;gap:6px!important;padding:8px!important;}
+  .st-key-top_workspace_navigation [role="radiogroup"] > label {padding:9px 12px!important;}
+  .st-key-top_workspace_navigation [role="radiogroup"] > label p {font-size:11px!important;}
+}
+@media(hover:none) {
+  /* Touch devices have no hover; keep navigation available instead of hiding it. */
+  .st-key-top_workspace_navigation {
+    position:relative!important;top:auto!important;left:auto!important;
+    transform:none!important;width:100%!important;max-width:100%!important;
+    opacity:1!important;visibility:visible!important;pointer-events:auto!important;
+    margin:0 0 12px!important;
+  }
+  .top-hover-zone {display:none!important;}
+}
+@media(prefers-reduced-motion:reduce) {
+  .st-key-top_workspace_navigation {transition:none!important;}
 }
 </style>
-<div class="top-nav-label">WORKSPACE NAVIGATION <span style="font-weight:600;letter-spacing:.5px;opacity:.7">· FIXED PLANT MONITORING</span></div>
+<div class="top-hover-zone" aria-hidden="true"></div>
 """, unsafe_allow_html=True)
 
 menu = st.radio(
