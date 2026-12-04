@@ -317,6 +317,24 @@ hr {border-color:rgba(48,133,78,.16)!important;}
 [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p {line-height:1.45;}
 [data-testid="stSidebar"]::-webkit-scrollbar {width:6px;}
 [data-testid="stSidebar"]::-webkit-scrollbar-thumb {background:rgba(201,243,106,.28);border-radius:8px;}
+
+/* FIX: keep sidebar navigation vertically scrollable on desktop and mobile */
+[data-testid="stSidebar"] {
+  height:100vh!important; max-height:100vh!important; overflow:hidden!important;
+}
+[data-testid="stSidebar"] > div:first-child {
+  height:100vh!important; max-height:100vh!important; min-height:0!important;
+  overflow-y:auto!important; overflow-x:hidden!important;
+  overscroll-behavior:contain; scrollbar-width:thin;
+  scrollbar-color:rgba(201,243,106,.42) rgba(255,255,255,.05);
+}
+[data-testid="stSidebar"] [data-testid="stSidebarContent"],
+[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] {
+  min-height:0!important; overflow:visible!important;
+}
+[data-testid="stSidebar"] > div:first-child::-webkit-scrollbar {width:6px;}
+[data-testid="stSidebar"] > div:first-child::-webkit-scrollbar-track {background:rgba(255,255,255,.04);border-radius:8px;}
+[data-testid="stSidebar"] > div:first-child::-webkit-scrollbar-thumb {background:rgba(201,243,106,.42);border-radius:8px;}
 @media (max-width:760px) {
  [data-testid="stSidebar"] {width:min(86vw,310px)!important;min-width:min(86vw,310px)!important;}
 }
